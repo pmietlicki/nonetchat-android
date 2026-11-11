@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "ndkRevision": "28.2.13676358",
+  "minimumApi": 24,
+  "ffmpeg": {
+    "version": "9.0.2",
+    "url": "https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz",
+    "archive": "ffmpeg-9.0.2.tar.xz",
+    "sha256": "8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e",
+    "bytes": 12040788,
+    "root": "ffmpeg-9.0.2",
+    "notices": [
+      "COPYING.LGPLv2.1",
+      "LICENSE.md",
+      "CREDITS"
+    ]
+  },
+  "configure": [
+    "--disable-everything",
+    "--disable-autodetect",
+    "--disable-programs",
+    "--disable-doc",
+    "--disable-debug",
+    "--disable-network",
+    "--disable-gpl",
+    "--disable-nonfree",
+    "--enable-shared",
+    "--disable-static",
+    "--disable-avformat",
+    "--disable-avdevice",
+    "--disable-avfilter",
+    "--disable-swscale",
+    "--enable-swresample",
+    "--enable-encoder=aac",
+    "--disable-asm",
+    "--build-suffix=_nonet_aac"
+  ],
+  "abis": {
+    "armeabi-v7a": {
+      "arch": "arm",
+      "compiler": "armv7a-linux-androideabi24-clang",
+      "cpu": "armv7-a",
+      "elfClass": 1,
+      "machine": 40
+    },
+    "arm64-v8a": {
+      "arch": "aarch64",
+      "compiler": "aarch64-linux-android24-clang",
+      "cpu": null,
+      "elfClass": 2,
+      "machine": 183
+    },
+    "x86_64": {
+      "arch": "x86_64",
+      "compiler": "x86_64-linux-android24-clang",
+      "cpu": null,
+      "elfClass": 2,
+      "machine": 62
+    }
+  },
+  "libraries": [
+    "libavcodec_nonet_aac.so",
+    "libavutil_nonet_aac.so",
+    "libswresample_nonet_aac.so",
+    "libnonet_received_aac.so",
+    "libnonet_received_aac_jni.so"
+  ]
+}

@@ -1,0 +1,919 @@
+version = 1
+
+[[annotations]]
+path = ["android/.gitignore"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)", "2014 The Flutter Authors"]
+SPDX-License-Identifier = "Apache-2.0 AND BSD-3-Clause"
+
+[[annotations]]
+path = ["android/app/build.gradle"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)", "2014 The Flutter Authors"]
+SPDX-License-Identifier = "Apache-2.0 AND BSD-3-Clause"
+
+[[annotations]]
+path = ["android/app/proguard-rules.pro"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/debug/AndroidManifest.xml"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)", "2014 The Flutter Authors"]
+SPDX-License-Identifier = "Apache-2.0 AND BSD-3-Clause"
+
+[[annotations]]
+path = ["android/app/src/main/AndroidManifest.xml"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)", "2014 The Flutter Authors"]
+SPDX-License-Identifier = "Apache-2.0 AND BSD-3-Clause"
+
+[[annotations]]
+path = ["android/app/src/main/cpp/CMakeLists.txt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/cpp/recording_file.c"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/cpp/recording_file.h"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/cpp/recording_file_jni.c"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/java/fr/pmietlicki/nonetchat/MainActivity.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)", "2014 The Flutter Authors"]
+SPDX-License-Identifier = "Apache-2.0 AND BSD-3-Clause"
+
+[[annotations]]
+path = ["android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/Media3RecordingMuxer.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingClosedFragmentReader.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingClosedMp4Header.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingFileHash.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingFragmentChannel.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingFragmentMediaReader.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingFragmentTimeline.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingInspectionJob.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingMediaInspection.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingMediaReader.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingNativeMediaReader.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingOwnedDataSource.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingOwnedFile.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingPreviewDataSources.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingPreviewPlayer.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingPreviewRenderer.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingPreviewRenderers.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingPreviewSession.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingPreviewTexture.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingPurposeAuthority.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/SelectedRecordingProgram.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/ArrivalAlarms.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/ArrivalDeadline.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/AttachmentDigest.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/AttentionFeedback.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/AttentionPolicy.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/AwareSocketAdmission.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/AwareSocketFrames.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/DiscoveryPlugin.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/DiscoveryReceiver.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/DiscoveryRuntime.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/DiscoveryService.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/DiscoverySettings.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingAndroidRevocationFiles.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingAndroidUwbPermission.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingCleanup.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingFeedbackHost.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingFeedbackPlayer.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingFeedbackWindow.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingGoogleUwbPreparation.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingGoogleUwbSdk.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingLocalScope.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingNavigationCapture.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingNavigationHost.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingObservedUwbIndication.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingPlugin.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingRevocationController.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingRevocationFiles.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingRevocationJournal.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingRingPlayer.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingSearchWindow.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingUwbGate.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingUwbHost.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingUwbIndication.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingUwbOperation.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingUwbParticipant.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingUwbPermissionHost.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingUwbPermissionRequest.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingUwbPreparation.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingUwbScope.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingUwbSdkBackend.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/HotspotEndpointPolicy.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/HotspotProxyAdmission.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/HotspotScopedProxy.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/LocalHotspotPlugin.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/LocalMediaOwnership.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/LocalMediaPlugin.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/LocalMediaService.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/LocalNotificationReadback.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/MonitorRecordingInspection.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/MonitorRecordingMetadataPlugin.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/NotificationActionInbox.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/NotificationActionPolicy.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/OwnedRecordingInspectionBridge.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/OwnedRecordingPreviewBridge.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/OwnedRecordingReadIntent.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/PhoneNotifications.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/ReceivedRecordingBridge.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/RuntimeOwnership.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/SystemContrast.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/WifiAwarePlugin.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/res/drawable-hdpi/ic_launcher_foreground.png"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/res/drawable-mdpi/ic_launcher_foreground.png"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/res/drawable-v21/launch_background.xml"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2014 The Flutter Authors"]
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = ["android/app/src/main/res/drawable-xhdpi/ic_launcher_foreground.png"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/res/drawable-xxhdpi/ic_launcher_foreground.png"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.png"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/res/drawable/ic_discovery.xml"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/res/drawable/launch_background.xml"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2014 The Flutter Authors"]
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = ["android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/res/mipmap-hdpi/ic_launcher.png"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/res/mipmap-mdpi/ic_launcher.png"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/res/mipmap-xhdpi/ic_launcher.png"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/res/values-night/styles.xml"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2014 The Flutter Authors"]
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = ["android/app/src/main/res/values/colors.xml"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/res/values/styles.xml"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)", "2014 The Flutter Authors"]
+SPDX-License-Identifier = "Apache-2.0 AND BSD-3-Clause"
+
+[[annotations]]
+path = ["android/app/src/main/res/xml/backup_rules.xml"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/res/xml/data_extraction_rules.xml"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/profile/AndroidManifest.xml"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)", "2014 The Flutter Authors"]
+SPDX-License-Identifier = "Apache-2.0 AND BSD-3-Clause"
+
+[[annotations]]
+path = ["android/build.gradle"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)", "2014 The Flutter Authors"]
+SPDX-License-Identifier = "Apache-2.0 AND BSD-3-Clause"
+
+[[annotations]]
+path = ["android/compat/flutter_webrtc/AndroidArtifact.groovy"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/compat/flutter_webrtc/AudioRelease.java.inc"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)", "2018 \u6e56\u5317\u6377\u667a\u4e91\u6280\u672f\u6709\u9650\u516c\u53f8"]
+SPDX-License-Identifier = "Apache-2.0 AND MIT"
+
+[[annotations]]
+path = ["android/compat/flutter_webrtc/IndexedRecording.java.inc"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)", "2018 \u6e56\u5317\u6377\u667a\u4e91\u6280\u672f\u6709\u9650\u516c\u53f8"]
+SPDX-License-Identifier = "Apache-2.0 AND MIT"
+
+[[annotations]]
+path = ["android/compat/flutter_webrtc/NonetReceivedSources.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/compat/flutter_webrtc/OriginalReceivedSource.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/compat/flutter_webrtc/PlatformRecordingMuxer.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/compat/flutter_webrtc/ReceivedAacEncoder.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/compat/flutter_webrtc/ReceivedRecordRenderer.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/compat/flutter_webrtc/RecorderStop.java.inc"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)", "2018 \u6e56\u5317\u6377\u667a\u4e91\u6280\u672f\u6709\u9650\u516c\u53f8"]
+SPDX-License-Identifier = "Apache-2.0 AND MIT"
+
+[[annotations]]
+path = ["android/compat/flutter_webrtc/RecordingAdmission.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/compat/flutter_webrtc/RecordingAvTimeline.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/compat/flutter_webrtc/RecordingCaptureBudget.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/compat/flutter_webrtc/RecordingCleanupQueue.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/compat/flutter_webrtc/RecordingCloseGate.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/compat/flutter_webrtc/RecordingCodecEnd.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/compat/flutter_webrtc/RecordingCompat.groovy"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/compat/flutter_webrtc/RecordingFrameOwner.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/compat/flutter_webrtc/RecordingMuxer.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/compat/flutter_webrtc/RecordingMuxerGate.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/compat/flutter_webrtc/RecordingRegistry.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/compat/flutter_webrtc/StopRecord.java.inc"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)", "2018 \u6e56\u5317\u6377\u667a\u4e91\u6280\u672f\u6709\u9650\u516c\u53f8"]
+SPDX-License-Identifier = "Apache-2.0 AND MIT"
+
+[[annotations]]
+path = ["android/compat/flutter_webrtc/VideoFileRenderer.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)", "2018 \u6e56\u5317\u6377\u667a\u4e91\u6280\u672f\u6709\u9650\u516c\u53f8", "2025 Signify Holding"]
+SPDX-License-Identifier = "Apache-2.0 AND MIT"
+
+[[annotations]]
+path = ["android/compat/flutter_webrtc/android-artifact.properties"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/compat/flutter_webrtc/patch.gradle"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)", "2018 \u6e56\u5317\u6377\u667a\u4e91\u6280\u672f\u6709\u9650\u516c\u53f8"]
+SPDX-License-Identifier = "Apache-2.0 AND MIT"
+
+[[annotations]]
+path = ["android/compat/flutter_webrtc/received-source-patch.json"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)", "2018 \u6e56\u5317\u6377\u667a\u4e91\u6280\u672f\u6709\u9650\u516c\u53f8"]
+SPDX-License-Identifier = "Apache-2.0 AND MIT"
+
+[[annotations]]
+path = ["android/compat/flutter_webrtc/source-hashes.properties"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/compat/universal_ble/NotificationGate.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/compat/universal_ble/PeripheralRadioEpoch.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/compat/universal_ble/RadioLifetime.kt.inc"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)", "2024 Navideck Labs O\u00dc"]
+SPDX-License-Identifier = "Apache-2.0 AND BSD-3-Clause"
+
+[[annotations]]
+path = ["android/compat/universal_ble/UpdateCharacteristic.kt.inc"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)", "2024 Navideck Labs O\u00dc"]
+SPDX-License-Identifier = "Apache-2.0 AND BSD-3-Clause"
+
+[[annotations]]
+path = ["android/compat/universal_ble/patch.gradle"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)", "2024 Navideck Labs O\u00dc"]
+SPDX-License-Identifier = "Apache-2.0 AND BSD-3-Clause"
+
+[[annotations]]
+path = ["android/gradle.properties"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)", "2014 The Flutter Authors"]
+SPDX-License-Identifier = "Apache-2.0 AND BSD-3-Clause"
+
+[[annotations]]
+path = ["android/gradle/wrapper/gradle-wrapper.properties"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)", "2014 The Flutter Authors"]
+SPDX-License-Identifier = "Apache-2.0 AND BSD-3-Clause"
+
+[[annotations]]
+path = ["android/native/nonet_received_aac.c"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/native/nonet_received_aac.h"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/native/nonet_received_aac_jni.c"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/settings.gradle"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)", "2014 The Flutter Authors"]
+SPDX-License-Identifier = "Apache-2.0 AND BSD-3-Clause"
+
+[[annotations]]
+path = ["tool/native/android_received_aac_recipe.json"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["tool/native/build_android_received_aac.py"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["README.md", "SECURITY.md", "SOURCE.json"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["NOTICE"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2024 Navideck Labs O\u00dc", "2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0 AND BSD-3-Clause"

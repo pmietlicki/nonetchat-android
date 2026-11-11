@@ -1,0 +1,189 @@
+// universal_ble 3.1.0 returns before Android's onNotificationSent and reuses a
+// mutable characteristic value. Compile a pinned, local corrected copy. Never
+// write into the shared pub cache. No Pigeon wire/Dart API changes are needed.
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+
+def ble = settings.findProject(':universal_ble')
+if (ble == null) throw new GradleException('universal_ble Android project missing')
+def original = ble.projectDir
+def compat = new File(settings.settingsDir, 'compat/universal_ble')
+def source = new File(original, 'src/main/kotlin/com/navideck/universal_ble')
+def expected = [
+    'UniversalBlePlugin.kt': '11886bc8ef2158362334c6acc728d2a2812a099eb740fe3b561abeecf9503c5f',
+    'UniversalBlePeripheralPlugin.kt': 'b4ebaa861187ee7153e1f44a9db69bb6ebf2bbdda7570d5f784517d81d6e69b0',
+    'UniversalBle.g.kt': '8c2f831aa0256d6c6fbc346f5c88595ac03c9861dea59b104e044678ee84d41e',
+]
+def texts = [:]
+expected.each { name, digest ->
+    def text = new File(source, name).getText('UTF-8').replace('\r\n', '\n')
+    def actual = MessageDigest.getInstance('SHA-256').digest(text.getBytes('UTF-8')).encodeHex().toString()
+    if (actual != digest) throw new GradleException('Review universal_ble Android notification compatibility patch: ' + name)
+    texts[name] = text
+}
+def replaceOnce = { String text, String before, String after ->
+    def at = text.indexOf(before)
+    if (at < 0 || text.indexOf(before, at + before.length()) >= 0) {
+        throw new GradleException('Review universal_ble Android notification patch anchor')
+    }
+    text.substring(0, at) + after + text.substring(at + before.length())
+}
+def peripheral = texts['UniversalBlePeripheralPlugin.kt']
+def start = peripheral.indexOf('    override fun updateCharacteristic(')
+def end = peripheral.indexOf('    override fun getSubscribedClients(', start)
+if (start < 0 || end <= start) throw new GradleException('Missing Android notification method')
+peripheral = peripheral.substring(0, start) +
+    new File(compat, 'UpdateCharacteristic.kt.inc').getText('UTF-8') + '\n' + peripheral.substring(end)
+peripheral = replaceOnce(peripheral,
+    '    private val handler = Handler(applicationContext.mainLooper)',
+    '    private val handler = Handler(applicationContext.mainLooper)\n    private val notificationGate = NotificationGate<BluetoothDevice>()')
+peripheral = replaceOnce(peripheral, '    fun dispose() {',
+    '    fun dispose() {\n        notificationGate.cancelAll()')
+peripheral = replaceOnce(peripheral, '    private fun cleanConnection(device: BluetoothDevice) {',
+    '    private fun cleanConnection(device: BluetoothDevice) {\n        handler.post { notificationGate.cancel(device) }')
+peripheral = replaceOnce(peripheral, '    override fun removeService(serviceId: String) {',
+    '    override fun removeService(serviceId: String) {\n        notificationGate.cancelAll()')
+peripheral = replaceOnce(peripheral, '    override fun clearServices() {',
+    '    override fun clearServices() {\n        notificationGate.cancelAll()')
+peripheral = replaceOnce(peripheral,
+    '        override fun onServiceAdded(status: Int, service: BluetoothGattService) {',
+    '''        override fun onNotificationSent(device: BluetoothDevice, status: Int) {
+            handler.post { notificationGate.sent(device, status == BluetoothGatt.GATT_SUCCESS) }
+        }
+
+        override fun onServiceAdded(status: Int, service: BluetoothGattService) {''')
+// Reset the peripheral before Dart observes an unavailable radio. The SDK's
+// central receiver otherwise leaves its GATT server and advertiser attached to
+// a dead system Binder after OFF/ON.
+def central = replaceOnce(texts['UniversalBlePlugin.kt'],
+    '            if (intent.action == BluetoothAdapter.ACTION_STATE_CHANGED) {',
+    '''            if (intent.action == BluetoothAdapter.ACTION_STATE_CHANGED) {
+                peripheralPlugin.onAdapterStateChanged(
+                    intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)
+                )''')
+
+def closingBrace = { String text, int opening ->
+    int depth = 1
+    int at = opening + 1
+    while (at < text.length() && depth != 0) {
+        char ch = text.charAt(at++)
+        if (ch == '{') depth++
+        if (ch == '}') depth--
+    }
+    if (depth != 0) throw new GradleException('Review native radio lifetime braces')
+    at - 1
+}
+def replaceMethod = { String text, String anchor, String replacement ->
+    int at = text.indexOf(anchor)
+    if (at < 0 || text.indexOf(anchor, at + anchor.length()) >= 0) {
+        throw new GradleException('Review native radio lifetime method')
+    }
+    int endAt = closingBrace(text, text.indexOf('{', at))
+    text.substring(0, at) + replacement + text.substring(endAt + 1)
+}
+peripheral = replaceMethod(peripheral, '    fun dispose() {',
+    new File(compat, 'RadioLifetime.kt.inc').getText('UTF-8') +
+    '''
+    fun dispose() { resetPeripheralRadio() }''')
+peripheral = replaceOnce(peripheral,
+    'bluetoothManager.openGattServer(applicationContext, gattServerCallback)',
+    'bluetoothManager.openGattServer(applicationContext, createGattServerCallback(radioEpoch.advance()))')
+peripheral = replaceOnce(peripheral,
+    '    private val gattServerCallback = object : BluetoothGattServerCallback() {',
+    '    private fun createGattServerCallback(epoch: Long) = object : BluetoothGattServerCallback() {')
+int callbackAt = peripheral.indexOf('    private fun createGattServerCallback(')
+int callbackOpen = peripheral.indexOf('{', callbackAt)
+int callbackEnd = closingBrace(peripheral, callbackOpen)
+def callbacks = peripheral.substring(callbackAt, callbackEnd + 1)
+// Pin the known eight callbacks; every cache mutation shares retirement's
+// monitor, every main-thread post checks its originating server a second time.
+def methods = (callbacks =~ /(?m)^        override fun [^{]+\{/)
+def bodies = []
+while (methods.find()) {
+    int openAt = methods.end() - 1
+    bodies.add([openAt, closingBrace(callbacks, openAt)])
+}
+if (bodies.size() != 8) throw new GradleException('Review native GATT callback coverage')
+bodies.reverseEach { positions ->
+    int openAt = positions[0]
+    int endAt = positions[1]
+    def body = callbacks.substring(openAt + 1, endAt)
+    callbacks = callbacks.substring(0, openAt + 1) +
+        '''
+            synchronized(radioEpoch) {
+                if (!radioEpoch.isCurrent(epoch)) return
+''' +
+        body + '''
+            }
+        ''' + callbacks.substring(endAt)
+}
+callbacks = callbacks.replace('handler.post {',
+    '''handler.post {
+                if (!radioEpoch.isCurrent(epoch)) return@post
+''')
+callbacks = callbacks.replace('gattServer?.sendResponse(', 'currentGattServer(epoch)?.sendResponse(')
+peripheral = peripheral.substring(0, callbackAt) + callbacks + peripheral.substring(callbackEnd + 1)
+// These helpers also post events outside the callback object. Capture the
+// current server while the originating callback still owns the monitor.
+['    private fun onConnectionUpdate(', '    private fun cleanConnection('].each { anchor ->
+    int at = peripheral.indexOf(anchor)
+    if (at < 0) throw new GradleException('Review GATT connection helper')
+    int openAt = peripheral.indexOf('{', at)
+    int endAt = closingBrace(peripheral, openAt)
+    def body = peripheral.substring(openAt + 1, endAt)
+    body = '''
+        val epoch = radioEpoch.capture()
+''' + body.replace('handler.post {',
+        '''handler.post {
+            if (!radioEpoch.isCurrent(epoch)) return@post
+''')
+    peripheral = peripheral.substring(0, openAt + 1) + body + peripheral.substring(endAt)
+}
+
+def pigeon = texts['UniversalBle.g.kt']
+pigeon = replaceOnce(pigeon,
+    '  fun updateCharacteristic(characteristicId: String, value: ByteArray, deviceId: String?)',
+    '  fun updateCharacteristic(characteristicId: String, value: ByteArray, deviceId: String?, callback: (Result<Unit>) -> Unit)')
+pigeon = replaceOnce(pigeon, '''            val wrapped: List<Any?> = try {
+              api.updateCharacteristic(characteristicIdArg, valueArg, deviceIdArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              UniversalBlePigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)''', '''            try {
+              api.updateCharacteristic(characteristicIdArg, valueArg, deviceIdArg) { result ->
+                val error = result.exceptionOrNull()
+                reply.reply(if (error == null) listOf(null) else UniversalBlePigeonUtils.wrapError(error))
+              }
+            } catch (exception: Throwable) {
+              reply.reply(UniversalBlePigeonUtils.wrapError(exception))
+            }''')
+
+// Keep these sources outside build/: `clean assemble` must not delete them
+// after settings evaluation. Only the native project is redirected; Dart and
+// all other platforms continue using the locked pub dependency unchanged.
+def destination = new File(settings.settingsDir, '.gradle/nonet_compat/universal_ble')
+destination.mkdirs()
+original.eachFileRecurse(groovy.io.FileType.FILES) { item ->
+    def relative = original.toPath().relativize(item.toPath()).toString().replace('\\', '/')
+    if (!relative.startsWith('build/') && !relative.startsWith('.gradle/') &&
+        !expected.containsKey(item.name)) {
+        def target = new File(destination, relative)
+        target.parentFile.mkdirs()
+        if (!target.exists() || !Arrays.equals(item.bytes, target.bytes)) {
+            Files.copy(item.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
+    }
+}
+def writeChanged = { File target, String text ->
+    target.parentFile.mkdirs()
+    if (!target.exists() || target.getText('UTF-8') != text) target.setText(text, 'UTF-8')
+}
+def targetSource = new File(destination, 'src/main/kotlin/com/navideck/universal_ble')
+writeChanged(new File(targetSource, 'UniversalBlePlugin.kt'), central)
+writeChanged(new File(targetSource, 'UniversalBlePeripheralPlugin.kt'), peripheral)
+writeChanged(new File(targetSource, 'UniversalBle.g.kt'), pigeon)
+writeChanged(new File(targetSource, 'NotificationGate.kt'), new File(compat, 'NotificationGate.kt').getText('UTF-8'))
+writeChanged(new File(targetSource, 'PeripheralRadioEpoch.kt'), new File(compat, 'PeripheralRadioEpoch.kt').getText('UTF-8'))
+ble.projectDir = destination

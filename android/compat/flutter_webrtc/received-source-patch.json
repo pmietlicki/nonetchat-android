@@ -1,0 +1,117 @@
+{
+  "format": 1,
+  "files": {
+    "PeerConnectionObserver.java": {
+      "baseSha256": "f03bd17c5d8c0bcde5424e5e16e41183fc5385e1081a644efd7b36f4ee697c9a",
+      "resultSha256": "885dd88a0cbf47ea7fd8f1b16b6f82d45ff46d414502c1f6f016d4c6f66297dd",
+      "edits": [
+        {
+          "before": "  final Map<String, RtpTransceiver> transceivers = new HashMap<>();\n  private final StateProvider stateProvider;\n  private final EventChannel eventChannel;\n  private EventChannel.EventSink eventSink;\n\n  PeerConnectionObserver(PeerConnection.RTCConfiguration configuration, StateProvider stateProvider, BinaryMessenger messenger, String id) {\n    this.configuration = configuration;\n    this.stateProvider = stateProvider;\n    this.messenger = messenger;\n    this.id = id;\n\n    eventChannel = new EventChannel(messenger, \"FlutterWebRTC/peerConnectionEvent\" + id);\n    eventChannel.setStreamHandler(this);\n",
+          "after": "  final Map<String, RtpTransceiver> transceivers = new HashMap<>();\n  private final StateProvider stateProvider;\n  private final EventChannel eventChannel;\n  private volatile EventChannel.EventSink eventSink;\n  private volatile Object nonetSinkEpoch;\n  private volatile boolean nonetDisposing;\n  private volatile NonetReceivedSources.Peer nonetPeer;\n  private final NonetReceivedSources.Engine nonetEngine;\n  private Throwable nonetPreparationFailure;\n  private final android.os.Handler nonetPlatform = new android.os.Handler(android.os.Looper.getMainLooper());\n  private final Map<DataChannel, com.cloudwebrtc.webrtc.record.OriginalReceivedSource<\n      RtpReceiver, MediaStreamTrack, MediaStream>.Callback> nonetPendingChannels =\n      java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());\n\n  PeerConnectionObserver(PeerConnection.RTCConfiguration configuration, StateProvider stateProvider, BinaryMessenger messenger, String id) {\n    this.configuration = configuration;\n    this.stateProvider = stateProvider;\n    this.messenger = messenger;\n    this.id = id;\n    nonetEngine = NonetReceivedSources.forOwner(messenger, stateProvider);\n    if (nonetEngine == null) throw new IllegalStateException(\"Original received engine missing\");\n\n    eventChannel = new EventChannel(messenger, \"FlutterWebRTC/peerConnectionEvent\" + id);\n    eventChannel.setStreamHandler(this);\n"
+        },
+        {
+          "before": "\n  @Override\n  public void onListen(Object o, EventChannel.EventSink sink) {\n    eventSink = new AnyThreadSink(sink);\n  }\n\n  @Override\n  public void onCancel(Object o) {\n    eventSink = null;\n  }\n\n  public PeerConnection getPeerConnection() {\n    return peerConnection;\n  }\n\n  void setPeerConnection(PeerConnection peerConnection) {\n    this.peerConnection = peerConnection;\n  }\n\n  void restartIce() {\n",
+          "after": "\n  @Override\n  public void onListen(Object o, EventChannel.EventSink sink) {\n    if (nonetDisposing) return;\n    final Object issued = new Object(); nonetSinkEpoch = issued;\n    eventSink = new AnyThreadSink(sink, () -> !nonetDisposing && nonetSinkEpoch == issued);\n  }\n\n  @Override\n  public void onCancel(Object o) {\n    nonetSinkEpoch = null;\n    eventSink = null;\n  }\n\n  public PeerConnection getPeerConnection() {\n    return nonetDisposing ? null : peerConnection;\n  }\n\n  void setPeerConnection(PeerConnection peerConnection) {\n    this.peerConnection = peerConnection;\n    nonetPeer = nonetEngine.attach(id, this, peerConnection);\n  }\n\n  void restartIce() {\n"
+        },
+        {
+          "before": "  }\n\n  void close() {\n    peerConnection.close();\n    remoteStreams.clear();\n    remoteTracks.clear();\n",
+          "after": "  }\n\n  void close() {\n    if (nonetPeer != null) nonetPeer.source.retire();\n    peerConnection.close();\n    remoteStreams.clear();\n    remoteTracks.clear();\n"
+        },
+        {
+          "before": "    // already closes them.\n  }\n\n  void dispose() {\n    this.close();\n    // Data channels go before the peer connection because unregistering an\n    // observer needs a live connection.\n    for (String dataChannelId : new ArrayList<>(dataChannels.keySet())) {\n      disposeDataChannel(dataChannelId);\n    }\n    peerConnection.dispose();\n    eventChannel.setStreamHandler(null);\n  }\n\n  void createDataChannel(String label, ConstraintsMap config, Result result) {\n",
+          "after": "    // already closes them.\n  }\n\n  // Platform thread: retire every Flutter handler before scheduling only the\n  // original native PC destruction away from the UI and its SDK callbacks.\n  void dispose(com.cloudwebrtc.webrtc.record.OriginalReceivedSource.Completion completed) {\n    final NonetReceivedSources.Peer original = nonetPeer;\n    if (original == null) throw new IllegalStateException(\"Original peer owner missing\");\n    if (!nonetDisposing) {\n      nonetDisposing = true;\n      original.source.retire();\n      nonetSinkEpoch = null; eventSink = null;\n      try {\n        eventChannel.setStreamHandler(null);\n        for (String dataChannelId : new ArrayList<>(dataChannels.keySet())) {\n          disposeDataChannel(dataChannelId);\n        }\n      } catch (Throwable error) { nonetPreparationFailure = error; }\n    }\n    original.dispose(() -> {\n      if (nonetPreparationFailure != null)\n        throw new IllegalStateException(\"Peer channel retirement uncertain\", nonetPreparationFailure);\n      this.close();\n      peerConnection.dispose();\n    }, completed);\n  }\n\n  void createDataChannel(String label, ConstraintsMap config, Result result) {\n"
+        },
+        {
+          "before": "\n  @Override\n  public void onAddStream(MediaStream mediaStream) {\n    String streamUID = null;\n    String streamId = mediaStream.getId();\n    // The native WebRTC implementation has a special concept of a default\n",
+          "after": "\n  @Override\n  public void onAddStream(MediaStream mediaStream) {\n    NonetReceivedSources.Peer original = nonetPeer;\n    if (original == null) return;\n    com.cloudwebrtc.webrtc.record.OriginalReceivedSource<org.webrtc.RtpReceiver,\n        org.webrtc.MediaStreamTrack, org.webrtc.MediaStream>.Callback admitted = original.source.callback();\n    if (admitted == null) return;\n    try {\n      \n    String streamUID = null;\n    String streamId = mediaStream.getId();\n    // The native WebRTC implementation has a special concept of a default\n"
+        },
+        {
+          "before": "    params.putArray(\"videoTracks\", videoTracks.toArrayList());\n\n    sendEvent(params);\n  }\n\n  void sendEvent(ConstraintsMap event) {\n    if (eventSink != null) {\n      eventSink.success(event.toMap());\n    }\n  }\n\n  @Override\n  public void onRemoveStream(MediaStream mediaStream) {\n\n    String streamId = mediaStream.getId();\n\n",
+          "after": "    params.putArray(\"videoTracks\", videoTracks.toArrayList());\n\n    sendEvent(params);\n  \n    } finally { admitted.close(); }\n  }\n\n  void sendEvent(ConstraintsMap event) {\n    EventChannel.EventSink original = eventSink;\n    if (!nonetDisposing && original != null) original.success(event.toMap());\n  }\n\n  @Override\n  public void onRemoveStream(MediaStream mediaStream) {\n    NonetReceivedSources.Peer original = nonetPeer;\n    if (original == null) return;\n    com.cloudwebrtc.webrtc.record.OriginalReceivedSource<org.webrtc.RtpReceiver,\n        org.webrtc.MediaStreamTrack, org.webrtc.MediaStream>.Callback admitted = original.source.callback();\n    if (admitted == null) return;\n    try {\n      original.source.retire();\n\n    String streamId = mediaStream.getId();\n\n"
+        },
+        {
+          "before": "    params.putString(\"event\", \"onRemoveStream\");\n    params.putString(\"streamId\", streamId);\n    sendEvent(params);\n  }\n\n  @Override\n",
+          "after": "    params.putString(\"event\", \"onRemoveStream\");\n    params.putString(\"streamId\", streamId);\n    sendEvent(params);\n  \n    } finally { admitted.close(); }\n  }\n\n  @Override\n"
+        },
+        {
+          "before": "\n  @Override\n  public void onAddTrack(RtpReceiver receiver, MediaStream[] mediaStreams) {\n    Log.d(TAG, \"onAddTrack\");\n    // for plan-b\n    for (MediaStream stream : mediaStreams) {\n",
+          "after": "\n  @Override\n  public void onAddTrack(RtpReceiver receiver, MediaStream[] mediaStreams) {\n    NonetReceivedSources.Peer original = nonetPeer;\n    if (original == null) return;\n    com.cloudwebrtc.webrtc.record.OriginalReceivedSource<org.webrtc.RtpReceiver,\n        org.webrtc.MediaStreamTrack, org.webrtc.MediaStream>.Callback admitted = original.source.callback();\n    if (admitted == null) return;\n    try {\n      original.publish(receiver, mediaStreams);\n    Log.d(TAG, \"onAddTrack\");\n    // for plan-b\n    for (MediaStream stream : mediaStreams) {\n"
+        },
+        {
+          "before": "      }\n    }\n    sendEvent(params);\n  }\n\n  @Override\n  public void onRemoveTrack(RtpReceiver rtpReceiver) {\n    Log.d(TAG, \"onRemoveTrack\");\n\n    MediaStreamTrack track = rtpReceiver.track();\n",
+          "after": "      }\n    }\n    sendEvent(params);\n  \n    } finally { admitted.close(); }\n  }\n\n  @Override\n  public void onRemoveTrack(RtpReceiver rtpReceiver) {\n    NonetReceivedSources.Peer original = nonetPeer;\n    if (original == null) return;\n    com.cloudwebrtc.webrtc.record.OriginalReceivedSource<org.webrtc.RtpReceiver,\n        org.webrtc.MediaStreamTrack, org.webrtc.MediaStream>.Callback admitted = original.source.callback();\n    if (admitted == null) return;\n    try {\n      original.source.retire();\n    Log.d(TAG, \"onRemoveTrack\");\n\n    MediaStreamTrack track = rtpReceiver.track();\n"
+        },
+        {
+          "before": "    params.putString(\"trackId\", track.id());\n    params.putMap(\"track\", trackInfo.toMap());\n    sendEvent(params);\n  }\n\n  @Override\n  public void onDataChannel(DataChannel dataChannel) {\n    String flutterId = getNextDataChannelUUID();\n    ConstraintsMap params = new ConstraintsMap();\n    params.putString(\"event\", \"didOpenDataChannel\");\n",
+          "after": "    params.putString(\"trackId\", track.id());\n    params.putMap(\"track\", trackInfo.toMap());\n    sendEvent(params);\n  \n    } finally { admitted.close(); }\n  }\n\n  @Override\n  public void onDataChannel(DataChannel dataChannel) {\n    NonetReceivedSources.Peer original = nonetPeer;\n    com.cloudwebrtc.webrtc.record.OriginalReceivedSource<RtpReceiver,\n        MediaStreamTrack, MediaStream>.Callback admitted =\n        original == null ? null : original.source.callback();\n    // Index the actual delivered Java/native wrapper before its platform handoff.\n    nonetPendingChannels.put(dataChannel, admitted);\n    Runnable finish = () -> {\n      nonetPendingChannels.remove(dataChannel);\n      if (admitted != null) admitted.close();\n    };\n    Runnable registration = () -> {\n      try {\n        if (nonetDisposing || admitted == null) dataChannel.dispose();\n        else nonetDataChannelOnPlatform(dataChannel);\n        finish.run();\n      } catch (Throwable error) {\n        // Registration/disposal uncertainty retains this exact native wrapper\n        // and callback. Never free the PC behind a potentially registered sink.\n        Log.e(TAG, \"Original data channel retirement uncertain\", error);\n      }\n    };\n    if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {\n      registration.run();\n    } else if (!nonetPlatform.post(registration)) {\n      try { dataChannel.dispose(); finish.run(); }\n      catch (Throwable error) { Log.e(TAG, \"Original data channel remains owned\", error); }\n    }\n  }\n\n  private void nonetDataChannelOnPlatform(DataChannel dataChannel) {\n    String flutterId = getNextDataChannelUUID();\n    ConstraintsMap params = new ConstraintsMap();\n    params.putString(\"event\", \"didOpenDataChannel\");\n"
+        }
+      ]
+    },
+    "MethodCallHandlerImpl.java": {
+      "baseSha256": "a3245b3ed6846a371242b906758abd683fe97f5a7afa859cf4219bb677897fd3",
+      "resultSha256": "88f056db08e61cde4e9390f4e5dfe769dd17b0dd9ed937d985a1a18dc11abbe7",
+      "edits": [
+        {
+          "before": "\n  ExecutorService executor = Executors.newSingleThreadExecutor();\n  Handler mainHandler = new Handler(Looper.getMainLooper());\n\n  public static LogSink logSink = new LogSink();\n\n",
+          "after": "\n  ExecutorService executor = Executors.newSingleThreadExecutor();\n  Handler mainHandler = new Handler(Looper.getMainLooper());\n  private boolean nonetEngineDetached;\n\n  public static LogSink logSink = new LogSink();\n\n"
+        },
+        {
+          "before": "    this.context = context;\n    this.textures = textureRegistry;\n    this.messenger = messenger;\n  }\n\n  static private void resultError(String method, String error, Result result) {\n",
+          "after": "    this.context = context;\n    this.textures = textureRegistry;\n    this.messenger = messenger;\n    NonetReceivedSources.register(messenger, this);\n  }\n\n  static private void resultError(String method, String error, Result result) {\n"
+        },
+        {
+          "before": "  }\n\n  void dispose() {\n    for (int i = 0; i < renders.size(); i++) {\n      FlutterRTCVideoRenderer renderer = renders.valueAt(i);\n      if (renderer != null) {\n",
+          "after": "  }\n\n  void dispose() {\n    nonetEngineDetached = true;\n    NonetReceivedSources.retire(messenger, this);\n    for (int i = 0; i < renders.size(); i++) {\n      FlutterRTCVideoRenderer renderer = renders.valueAt(i);\n      if (renderer != null) {\n"
+        },
+        {
+          "before": "    }\n    for (final PeerConnectionObserver connection : mPeerConnectionObservers.values()) {\n      try {\n        peerConnectionDispose(connection);\n      } catch (Exception e) {\n        Log.w(TAG, \"dispose(): error disposing peer connection\", e);\n      }\n    }\n    mPeerConnectionObservers.clear();\n  }\n  private void initialize(boolean bypassVoiceProcessing, boolean androidUseHardwareAudioProcessing, int networkIgnoreMask, boolean forceSWCodec, List<String> forceSWCodecList,\n  @Nullable ConstraintsMap androidAudioConfiguration, Severity logSeverity, @Nullable Integer audioSampleRate, @Nullable Integer audioOutputSampleRate, boolean enableWARP, boolean zeroPlayoutDelay) {\n",
+          "after": "    }\n    for (final PeerConnectionObserver connection : mPeerConnectionObservers.values()) {\n      try {\n        peerConnectionDispose(connection, null);\n      } catch (Exception e) {\n        Log.w(TAG, \"dispose(): error disposing peer connection\", e);\n      }\n    }\n    // Each exact PC remains indexed until its asynchronous native closure.\n  }\n  private void initialize(boolean bypassVoiceProcessing, boolean androidUseHardwareAudioProcessing, int networkIgnoreMask, boolean forceSWCodec, List<String> forceSWCodecList,\n  @Nullable ConstraintsMap androidAudioConfiguration, Severity logSeverity, @Nullable Integer audioSampleRate, @Nullable Integer audioOutputSampleRate, boolean enableWARP, boolean zeroPlayoutDelay) {\n"
+        },
+        {
+          "before": "      }\n      case \"peerConnectionDispose\": {\n        String peerConnectionId = call.argument(\"peerConnectionId\");\n        peerConnectionDispose(peerConnectionId);\n        result.success(null);\n        break;\n      }\n      case \"createVideoRenderer\": {\n",
+          "after": "      }\n      case \"peerConnectionDispose\": {\n        String peerConnectionId = call.argument(\"peerConnectionId\");\n        peerConnectionDispose(peerConnectionId, result);\n        break;\n      }\n      case \"createVideoRenderer\": {\n"
+        },
+        {
+          "before": "    }\n  }\n\n  public void peerConnectionDispose(final String id) {\n    PeerConnectionObserver pco = mPeerConnectionObservers.get(id);\n    if (pco != null) {\n      if (peerConnectionDispose(pco)) {\n\n        mPeerConnectionObservers.remove(id);\n      }\n    } else {\n      Log.d(TAG, \"peerConnectionDispose() peerConnectionObserver is null\");\n    }\n    if (mPeerConnectionObservers.size() == 0) {\n      AudioSwitchManager.instance.stop();\n    }\n  }\n\n  public boolean peerConnectionDispose(final PeerConnectionObserver pco) {\n    if (pco.getPeerConnection() == null) {\n      Log.d(TAG, \"peerConnectionDispose() peerConnection is null\");\n    } else {\n      pco.dispose();\n      return true;\n    }\n    return false;\n  }\n\n  public void streamDispose(final String streamId) {\n",
+          "after": "    }\n  }\n\n  public void peerConnectionDispose(final String id) { peerConnectionDispose(id, null); }\n\n  private void peerConnectionDispose(final String id, final Result result) {\n    PeerConnectionObserver original = mPeerConnectionObservers.get(id);\n    if (original == null) { if (result != null) result.success(null); return; }\n    peerConnectionDispose(original, result);\n  }\n\n  private void peerConnectionDispose(final PeerConnectionObserver original, final Result result) {\n    final AudioSwitchManager originalAudioSwitch = AudioSwitchManager.instance;\n    original.dispose(error -> mainHandler.post(() -> {\n      if (error == null) {\n        mPeerConnectionObservers.values().removeIf(value -> value == original);\n        if (!nonetEngineDetached && mPeerConnectionObservers.isEmpty() &&\n            originalAudioSwitch != null && AudioSwitchManager.instance == originalAudioSwitch)\n          originalAudioSwitch.stop();\n      }\n      // The native release is separate from delivery to a still-attached engine.\n      if (result != null && !nonetEngineDetached) {\n        if (error == null) result.success(null);\n        else result.error(\"peerConnectionDispose\", \"Original native peer remains owned\", null);\n      }\n    }));\n  }\n\n  public void streamDispose(final String streamId) {\n"
+        }
+      ]
+    },
+    "utils/AnyThreadSink.java": {
+      "baseSha256": "bb0427dd803e2586db7a18675eddad16d87ea2e150f1ee41d2cc3c1eb66dea88",
+      "resultSha256": "ee4c499efe63ee9f8d777a35914ca2392650a48229db19062b5975e4cb70938d",
+      "edits": [
+        {
+          "before": "\npublic final class AnyThreadSink implements EventChannel.EventSink {\n    final private EventChannel.EventSink eventSink;\n    final private Handler handler = new Handler(Looper.getMainLooper());\n\n    public AnyThreadSink(EventChannel.EventSink eventSink) {\n        this.eventSink = eventSink;\n    }\n\n    @Override\n",
+          "after": "\npublic final class AnyThreadSink implements EventChannel.EventSink {\n    final private EventChannel.EventSink eventSink;\n    final private java.util.function.BooleanSupplier current;\n    final private Handler handler = new Handler(Looper.getMainLooper());\n\n    public AnyThreadSink(EventChannel.EventSink eventSink) {\n        this(eventSink, () -> true);\n    }\n    public AnyThreadSink(EventChannel.EventSink eventSink, java.util.function.BooleanSupplier current) {\n        this.eventSink = java.util.Objects.requireNonNull(eventSink);\n        this.current = java.util.Objects.requireNonNull(current);\n    }\n\n    @Override\n"
+        },
+        {
+          "before": "    }\n\n    private void post(Runnable r) {\n        if(Looper.getMainLooper() == Looper.myLooper()){\n            r.run();\n        }else{\n            handler.post(r);\n        }\n    }\n}\n",
+          "after": "    }\n\n    private void post(Runnable r) {\n        Runnable guarded = () -> { if (current.getAsBoolean()) r.run(); };\n        if(Looper.getMainLooper() == Looper.myLooper()){\n            guarded.run();\n        }else{\n            handler.post(guarded);\n        }\n    }\n}\n"
+        }
+      ]
+    },
+    "DataChannelObserver.java": {
+      "baseSha256": "ec15c5513e150e0ae9f9866c670305eaf96d6b61787295165550c834558268be",
+      "resultSha256": "d48e993c86c8512b18ea048bb6242fef0d10d981013194d5c21989c908612595",
+      "edits": [
+        {
+          "before": "    private final ArrayList eventQueue = new ArrayList();\n    private final Object eventLock = new Object();\n    private volatile boolean disposed = false;\n\n    DataChannelObserver(BinaryMessenger messenger, String peerConnectionId, String flutterId,\n                        DataChannel dataChannel) {\n",
+          "after": "    private final ArrayList eventQueue = new ArrayList();\n    private final Object eventLock = new Object();\n    private volatile boolean disposed = false;\n    private volatile Object nonetSinkEpoch;\n\n    DataChannelObserver(BinaryMessenger messenger, String peerConnectionId, String flutterId,\n                        DataChannel dataChannel) {\n"
+        },
+        {
+          "before": "            return;\n        }\n        disposed = true;\n        dataChannel.unregisterObserver();\n        eventChannel.setStreamHandler(null);\n        synchronized (eventLock) {\n",
+          "after": "            return;\n        }\n        disposed = true;\n        nonetSinkEpoch = null;\n        dataChannel.unregisterObserver();\n        eventChannel.setStreamHandler(null);\n        synchronized (eventLock) {\n"
+        },
+        {
+          "before": "    @Override\n    public void onListen(Object o, EventChannel.EventSink sink) {\n        synchronized (eventLock) {\n            eventSink = new AnyThreadSink(sink);\n            for (Object event : eventQueue) {\n                eventSink.success(event);\n            }\n",
+          "after": "    @Override\n    public void onListen(Object o, EventChannel.EventSink sink) {\n        synchronized (eventLock) {\n            if (disposed) return;\n            final Object issued = new Object(); nonetSinkEpoch = issued;\n            eventSink = new AnyThreadSink(sink, () -> !disposed && nonetSinkEpoch == issued);\n            for (Object event : eventQueue) {\n                eventSink.success(event);\n            }\n"
+        },
+        {
+          "before": "\n    @Override\n    public void onCancel(Object o) {\n        synchronized (eventLock) {\n            eventSink = null;\n        }\n",
+          "after": "\n    @Override\n    public void onCancel(Object o) {\n        nonetSinkEpoch = null;\n        synchronized (eventLock) {\n            eventSink = null;\n        }\n"
+        }
+      ]
+    }
+  }
+}

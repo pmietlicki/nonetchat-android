@@ -1,0 +1,82 @@
+// flutter_webrtc 1.6.2+hotfix.4: do not acknowledge a still-open recording.
+// The Dart package/pub cache are untouched. Re-review every pinned SDK change.
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.type.ArtifactTypeDefinition
+
+def rtc = settings.findProject(':flutter_webrtc')
+if (rtc == null) throw new GradleException('WebRTC Android project missing')
+def original = rtc.projectDir
+def compat = new File(settings.settingsDir, 'compat/flutter_webrtc')
+def artifactType = new GroovyClassLoader(getClass().classLoader)
+        .parseClass(new File(compat, 'AndroidArtifact.groovy'))
+def artifacts = artifactType.newInstance(new File(compat, 'android-artifact.properties'))
+artifacts.verifyRecipe(new File(original, 'build.gradle'))
+def rtcPath = rtc.path
+settings.gradle.beforeProject { project ->
+    if (project.path == rtcPath || project.path == ':app') {
+        project.configurations.configureEach { configuration ->
+            configuration.incoming.afterResolve {
+                // Do not force legacy selection of every Android project
+                // variant (resources, lint, metadata, classes, etc.). Only
+                // inspect the original external SDK AAR in its own view.
+                def view = configuration.incoming.artifactView {
+                    componentFilter { id ->
+                        id instanceof ModuleComponentIdentifier &&
+                                id.group == 'io.github.webrtc-sdk' && id.module == 'android'
+                    }
+                    attributes {
+                        attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, 'aar')
+                    }
+                }
+                view.artifacts.artifacts.each { artifact ->
+                    def id = artifact.id.componentIdentifier
+                    artifacts.verifyArtifact(artifact.file,
+                            "${id.group}:${id.module}:${id.version}".toString())
+                }
+            }
+        }
+    }
+}
+def patcher = new GroovyClassLoader(getClass().classLoader)
+        .parseClass(new File(compat, 'RecordingCompat.groovy'))
+def sourceRoot = 'src/main/java/com/cloudwebrtc/webrtc'
+def patches = patcher.patch(new File(original, sourceRoot), compat)
+def destination = new File(settings.settingsDir, '.gradle/nonet_compat/flutter_webrtc')
+destination.mkdirs()
+original.eachFileRecurse(groovy.io.FileType.FILES) { item ->
+    def relative = original.toPath().relativize(item.toPath()).toString().replace('\\', '/')
+    if (!relative.startsWith('build/') && !relative.startsWith('.gradle/') &&
+            !patches.containsKey(relative.replace(sourceRoot + '/', ''))) {
+        def target = new File(destination, relative)
+        target.parentFile.mkdirs()
+        if (!target.exists() || !Arrays.equals(item.bytes, target.bytes)) {
+            Files.copy(item.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
+    }
+}
+patches.each { name, text ->
+    def target = new File(destination, sourceRoot + '/' + name)
+    target.parentFile.mkdirs()
+    if (!target.exists() || target.getText('UTF-8') != text) target.setText(text, 'UTF-8')
+}
+['RecordingCloseGateTest.java', 'RecordingRegistryTest.java',
+ 'RecordingAdmissionTest.java', 'RecordingCleanupQueueTest.java',
+ 'RecordingFrameOwnerTest.java', 'RecordingAvTimelineTest.java',
+ 'RecordingCaptureBudgetTest.java', 'SelectedRecordingTimelineTest.java'].each { name ->
+    def target = new File(destination, 'src/test/java/fr/pmietlicki/nonetchat/' + name)
+    def text = new File(compat, 'test/' + name).getText('UTF-8')
+    target.parentFile.mkdirs()
+    if (!target.exists() || target.getText('UTF-8') != text) target.setText(text, 'UTF-8')
+}
+['VideoFrameRetirementTest.java', 'VideoRecorderOwnershipTest.java',
+ 'VideoCaptureHandoffTest.java', 'RecordingMuxerGateTest.java',
+ 'RecordingCodecEndTest.java', 'VideoEosBarrierTest.java',
+ 'ReceivedEncodedBudgetTest.java', 'FinalDrainFailureTest.java', 'DurationIngressTest.java'].each { name ->
+    def target = new File(destination, 'src/test/java/com/cloudwebrtc/webrtc/record/' + name)
+    def text = new File(compat, 'test/' + name).getText('UTF-8')
+    target.parentFile.mkdirs()
+    if (!target.exists() || target.getText('UTF-8') != text) target.setText(text, 'UTF-8')
+}
+rtc.projectDir = destination

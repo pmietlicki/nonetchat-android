@@ -6,8 +6,8 @@
       "transform": "copy"
     },
     "android/app/build.gradle": {
-      "sha256": "2801db7237ffd9288fc1fe213154e98074e7d0981905bf14dee2a6906b15cc29",
-      "sourceSha256": "1168701bb1c8ba454a00540ad710ff85d6087e92fb7d3bc1a73c5a4f26f6cfcb",
+      "sha256": "676d15f4ad55b8bfb48457252d01d53d74f6f50ac8e00e3a7904c3e6d56043b0",
+      "sourceSha256": "307a17566524a67f9da6612b1dbee60455749fd5ee72eaaef9510ce3f939ef8a",
       "transform": "unsigned-android"
     },
     "android/app/proguard-rules.pro": {
@@ -21,13 +21,13 @@
       "transform": "copy"
     },
     "android/app/src/main/AndroidManifest.xml": {
-      "sha256": "7b1dea920e1e6d2a730977728b8fe8f618efaa2bb668e40e1e2d829a7e346b58",
-      "sourceSha256": "7b1dea920e1e6d2a730977728b8fe8f618efaa2bb668e40e1e2d829a7e346b58",
+      "sha256": "97568fa75b9096f7157b4e1788c5645751694b4a0549056943f925b45d2075ae",
+      "sourceSha256": "97568fa75b9096f7157b4e1788c5645751694b4a0549056943f925b45d2075ae",
       "transform": "copy"
     },
     "android/app/src/main/cpp/CMakeLists.txt": {
-      "sha256": "a7d10fb967a14628de428e03e21efe065f1f471351630603af6db7fb26521953",
-      "sourceSha256": "a7d10fb967a14628de428e03e21efe065f1f471351630603af6db7fb26521953",
+      "sha256": "fa9e668cd7a8c745eef6a6d390f5d219e1d1d8668b753b4112a34a4c4cd1dedc",
+      "sourceSha256": "fa9e668cd7a8c745eef6a6d390f5d219e1d1d8668b753b4112a34a4c4cd1dedc",
       "transform": "copy"
     },
     "android/app/src/main/cpp/recording_file.c": {
@@ -46,8 +46,8 @@
       "transform": "copy"
     },
     "android/app/src/main/java/fr/pmietlicki/nonetchat/MainActivity.kt": {
-      "sha256": "cd5b04e24950ab5122576828e00dd0d89ed336b719089626f300704bf96902c7",
-      "sourceSha256": "cd5b04e24950ab5122576828e00dd0d89ed336b719089626f300704bf96902c7",
+      "sha256": "451089f4c1ec30d829cbaa5ee062760de07023e42e414ca9180b959ac18c7fa0",
+      "sourceSha256": "451089f4c1ec30d829cbaa5ee062760de07023e42e414ca9180b959ac18c7fa0",
       "transform": "copy"
     },
     "android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/Media3RecordingMuxer.java": {
@@ -155,9 +155,14 @@
       "sourceSha256": "195ae9a4a32dbc63b129733674c3c38c95492c64e86cbdca84760b105b419a83",
       "transform": "copy"
     },
+    "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/AndroidInstalledPackageRead.kt": {
+      "sha256": "ed9f5a14a20012453c4d4bd63480aee7e9860fdc15ffeb5a98a90d97369a49bc",
+      "sourceSha256": "ed9f5a14a20012453c4d4bd63480aee7e9860fdc15ffeb5a98a90d97369a49bc",
+      "transform": "copy"
+    },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/ArrivalAlarms.kt": {
-      "sha256": "fc4a7f773dd4bb5b70b02fe87e6714246560c8ad68341d0f25ae646767157f85",
-      "sourceSha256": "fc4a7f773dd4bb5b70b02fe87e6714246560c8ad68341d0f25ae646767157f85",
+      "sha256": "b1be98fefff751a8e02f9d749bfedc4bdf341656cbc9924ce05fae275f74105a",
+      "sourceSha256": "b1be98fefff751a8e02f9d749bfedc4bdf341656cbc9924ce05fae275f74105a",
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/ArrivalDeadline.kt": {
@@ -190,9 +195,14 @@
       "sourceSha256": "19e136eab35758c9bbf09905f60bca8218299111296699d71199952357d0d6d0",
       "transform": "copy"
     },
+    "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/ContactCardEditor.kt": {
+      "sha256": "768c4acc3382438cd25431aee42f6d51b01398d991243af93122331033b35c86",
+      "sourceSha256": "768c4acc3382438cd25431aee42f6d51b01398d991243af93122331033b35c86",
+      "transform": "copy"
+    },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/DiscoveryPlugin.kt": {
-      "sha256": "74366e1b5da5cd14ac5d44e069019959bbb81baa95e306f8cbdbf69f8bcff7fb",
-      "sourceSha256": "74366e1b5da5cd14ac5d44e069019959bbb81baa95e306f8cbdbf69f8bcff7fb",
+      "sha256": "ed56f59381559f6e8c0a40c55da6b3e11400790b9709c593d9a6e9da01c90550",
+      "sourceSha256": "ed56f59381559f6e8c0a40c55da6b3e11400790b9709c593d9a6e9da01c90550",
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/DiscoveryReceiver.kt": {
@@ -201,18 +211,18 @@
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/DiscoveryRuntime.kt": {
-      "sha256": "853400bf414b526555f64ac3533d5f871cc6139ec67014877b0e1d6179240d6f",
-      "sourceSha256": "853400bf414b526555f64ac3533d5f871cc6139ec67014877b0e1d6179240d6f",
+      "sha256": "b706db7ce1ca14a2c48c7fa750f90412e4b07979ee5a6dfeee6742a1eca42e36",
+      "sourceSha256": "b706db7ce1ca14a2c48c7fa750f90412e4b07979ee5a6dfeee6742a1eca42e36",
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/DiscoveryService.kt": {
-      "sha256": "9e2fb558ee73d93beadf7423e3201693961b6e348a3ff4d5c8e1a500c53d3afa",
-      "sourceSha256": "9e2fb558ee73d93beadf7423e3201693961b6e348a3ff4d5c8e1a500c53d3afa",
+      "sha256": "157d686e5aedd65ee5412e805a18c0b642eef8354147c7acbf240aa027e59f01",
+      "sourceSha256": "157d686e5aedd65ee5412e805a18c0b642eef8354147c7acbf240aa027e59f01",
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/DiscoverySettings.kt": {
-      "sha256": "5e17e61a6954aa11984f802ab805268b2be33d4bf8eeca74f7f2b5c1e0cd57c0",
-      "sourceSha256": "5e17e61a6954aa11984f802ab805268b2be33d4bf8eeca74f7f2b5c1e0cd57c0",
+      "sha256": "d3592671e9b77ad7abef9b3ffa5a5df759cdf6e32e40bd7a0349ea7d7f8a4357",
+      "sourceSha256": "d3592671e9b77ad7abef9b3ffa5a5df759cdf6e32e40bd7a0349ea7d7f8a4357",
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingAndroidRevocationFiles.kt": {
@@ -223,6 +233,11 @@
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingAndroidUwbPermission.kt": {
       "sha256": "95fbc2140b2c2dd82cd59b4caeced9f6f8cd3cd5bea82c88e389d7102b68b56e",
       "sourceSha256": "95fbc2140b2c2dd82cd59b4caeced9f6f8cd3cd5bea82c88e389d7102b68b56e",
+      "transform": "copy"
+    },
+    "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingBeaconNotice.kt": {
+      "sha256": "b0cc558fef02dc3137274af3d6acc607582030e4ffde1ac74622752efaff3af4",
+      "sourceSha256": "b0cc558fef02dc3137274af3d6acc607582030e4ffde1ac74622752efaff3af4",
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingCleanup.kt": {
@@ -276,8 +291,8 @@
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingPlugin.kt": {
-      "sha256": "39768288547633a87624ab3d3297feb8e000e74b2b3e0482f26fbb862c9e85ba",
-      "sourceSha256": "39768288547633a87624ab3d3297feb8e000e74b2b3e0482f26fbb862c9e85ba",
+      "sha256": "da3a3fe554f54dc535f9707feee732600ffa1376e75d44930bf566305bf93485",
+      "sourceSha256": "da3a3fe554f54dc535f9707feee732600ffa1376e75d44930bf566305bf93485",
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingRevocationController.kt": {
@@ -370,6 +385,11 @@
       "sourceSha256": "c40cb863dc1708ceaa09cebd3826b01af0ec8710afc00719b63975c7da4dfc09",
       "transform": "copy"
     },
+    "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/InstalledPackageRead.kt": {
+      "sha256": "3f3e5c7f0bfef921172dab246fe4a0f6b51a54bbc93a70b55537431c8a0b4b1f",
+      "sourceSha256": "3f3e5c7f0bfef921172dab246fe4a0f6b51a54bbc93a70b55537431c8a0b4b1f",
+      "transform": "copy"
+    },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/LocalHotspotPlugin.kt": {
       "sha256": "e14a7869c176b6b324d2596fe4966823f0ffbd53478dcdb17a6db20c1ac29d5e",
       "sourceSha256": "e14a7869c176b6b324d2596fe4966823f0ffbd53478dcdb17a6db20c1ac29d5e",
@@ -406,8 +426,8 @@
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/NotificationActionInbox.kt": {
-      "sha256": "936c54d4cb5519fd6b1ee359d7271ae0922e8e37fb879ba36b18762f66df21c9",
-      "sourceSha256": "936c54d4cb5519fd6b1ee359d7271ae0922e8e37fb879ba36b18762f66df21c9",
+      "sha256": "a4a4f5f132d56805d47f8b6d79e91993e7fa32028ec42c1f1591c4993a657404",
+      "sourceSha256": "a4a4f5f132d56805d47f8b6d79e91993e7fa32028ec42c1f1591c4993a657404",
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/NotificationActionPolicy.kt": {
@@ -431,8 +451,8 @@
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/PhoneNotifications.kt": {
-      "sha256": "44955b855997759fbb5827679a0ed2050fac95612e62b373014ccc0061cd6e64",
-      "sourceSha256": "44955b855997759fbb5827679a0ed2050fac95612e62b373014ccc0061cd6e64",
+      "sha256": "41ed9e1298007c021daf5fad0181abfc7201d38699b4618462de4cc77a513d5c",
+      "sourceSha256": "41ed9e1298007c021daf5fad0181abfc7201d38699b4618462de4cc77a513d5c",
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/ReceivedRecordingBridge.kt": {
@@ -448,6 +468,16 @@
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/SystemContrast.kt": {
       "sha256": "967f0b8ef023f371bb485553c4c8899aaf82594a9f831f6f1f5fa9cf40e46001",
       "sourceSha256": "967f0b8ef023f371bb485553c4c8899aaf82594a9f831f6f1f5fa9cf40e46001",
+      "transform": "copy"
+    },
+    "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/TalkiePcmPlugin.kt": {
+      "sha256": "2777f80674cc3758bb969fd2c031091b8b8e830222bee931d6cfbd429595e519",
+      "sourceSha256": "2777f80674cc3758bb969fd2c031091b8b8e830222bee931d6cfbd429595e519",
+      "transform": "copy"
+    },
+    "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/TranslationDownloadPlugin.kt": {
+      "sha256": "04e0ac8071a70faf248ef65ec71c598b3414e710420b1a845a09c4d5efdef2dd",
+      "sourceSha256": "04e0ac8071a70faf248ef65ec71c598b3414e710420b1a845a09c4d5efdef2dd",
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/WifiAwarePlugin.kt": {
@@ -526,8 +556,8 @@
       "transform": "copy"
     },
     "android/app/src/main/res/values-night/styles.xml": {
-      "sha256": "8c5bad5152f217e837519f9c15211d19f39bd45f5f67faf6dd81cb4b299e518f",
-      "sourceSha256": "8c5bad5152f217e837519f9c15211d19f39bd45f5f67faf6dd81cb4b299e518f",
+      "sha256": "56213fcb3690171c1d647cbac0c571e0b7f19e982426c80cb7dd78a635126b9a",
+      "sourceSha256": "56213fcb3690171c1d647cbac0c571e0b7f19e982426c80cb7dd78a635126b9a",
       "transform": "copy"
     },
     "android/app/src/main/res/values/colors.xml": {
@@ -536,8 +566,8 @@
       "transform": "copy"
     },
     "android/app/src/main/res/values/styles.xml": {
-      "sha256": "468637e4abd2d76191d40bfdcc19c5b6a25a6e2cd05613d46b5768bf91326aec",
-      "sourceSha256": "468637e4abd2d76191d40bfdcc19c5b6a25a6e2cd05613d46b5768bf91326aec",
+      "sha256": "6b988fba0494f46c14394f848fdb5d087f9237fc44702f406d6cf689d8135eb2",
+      "sourceSha256": "6b988fba0494f46c14394f848fdb5d087f9237fc44702f406d6cf689d8135eb2",
       "transform": "copy"
     },
     "android/app/src/main/res/xml/backup_rules.xml": {
@@ -553,6 +583,41 @@
     "android/app/src/profile/AndroidManifest.xml": {
       "sha256": "990663fc994fbba00e54ee1a4bfece1fc884eeed6578c0f17a33384d458c0af1",
       "sourceSha256": "990663fc994fbba00e54ee1a4bfece1fc884eeed6578c0f17a33384d458c0af1",
+      "transform": "copy"
+    },
+    "android/app/src/wear/AndroidManifest.xml": {
+      "sha256": "ce9a47bebc715ce58bf37ea49a624acf755c820c9a7afadba2a1623182503285",
+      "sourceSha256": "ce9a47bebc715ce58bf37ea49a624acf755c820c9a7afadba2a1623182503285",
+      "transform": "copy"
+    },
+    "android/app/src/wear/kotlin/fr/pmietlicki/nonetchat/WearActivity.kt": {
+      "sha256": "eadaac8f73d4f2307bdd15282a35a4330162cee6406ed705a668e5b0081caa88",
+      "sourceSha256": "eadaac8f73d4f2307bdd15282a35a4330162cee6406ed705a668e5b0081caa88",
+      "transform": "copy"
+    },
+    "android/app/src/wear/kotlin/fr/pmietlicki/nonetchat/WearDiscoveryService.kt": {
+      "sha256": "1b7e821fb45aed141088c034ad80cdff603970144e909bbae7bf9394829e16bf",
+      "sourceSha256": "1b7e821fb45aed141088c034ad80cdff603970144e909bbae7bf9394829e16bf",
+      "transform": "copy"
+    },
+    "android/app/src/wear/kotlin/fr/pmietlicki/nonetchat/WearFallRuntime.kt": {
+      "sha256": "d4d150139e580cfa8dfeecbdba71fcd1185d5e3b21faf5984d32e736c39db6aa",
+      "sourceSha256": "d4d150139e580cfa8dfeecbdba71fcd1185d5e3b21faf5984d32e736c39db6aa",
+      "transform": "copy"
+    },
+    "android/app/src/wear/kotlin/fr/pmietlicki/nonetchat/WearRuntime.kt": {
+      "sha256": "b782ca5376bc3d92efea0e5c0462d3ff4047dcafb01a7ca0f5438c0b1987eff9",
+      "sourceSha256": "b782ca5376bc3d92efea0e5c0462d3ff4047dcafb01a7ca0f5438c0b1987eff9",
+      "transform": "copy"
+    },
+    "android/app/src/wearDebug/AndroidManifest.xml": {
+      "sha256": "85bab31d2663b4a6607469ce34a2613f0a530c50b8aa093568e81fbb91114e6d",
+      "sourceSha256": "85bab31d2663b4a6607469ce34a2613f0a530c50b8aa093568e81fbb91114e6d",
+      "transform": "copy"
+    },
+    "android/app/src/wearProfile/AndroidManifest.xml": {
+      "sha256": "85bab31d2663b4a6607469ce34a2613f0a530c50b8aa093568e81fbb91114e6d",
+      "sourceSha256": "85bab31d2663b4a6607469ce34a2613f0a530c50b8aa093568e81fbb91114e6d",
       "transform": "copy"
     },
     "android/build.gradle": {
@@ -690,9 +755,64 @@
       "sourceSha256": "ca9bbf96c6a0877ce724fd1530935b45655ebe9d51316896a933f42eeb69c7e2",
       "transform": "copy"
     },
+    "android/compat/universal_ble/BitchatAdvertisingHost.kt": {
+      "sha256": "3be2e4ea1183d8dcff3cf1208c9eae530b2487902a1704af356861f5e451af2c",
+      "sourceSha256": "3be2e4ea1183d8dcff3cf1208c9eae530b2487902a1704af356861f5e451af2c",
+      "transform": "copy"
+    },
+    "android/compat/universal_ble/BitchatGattService.kt": {
+      "sha256": "2c9fa5dee380b637ac9842c687a39f329dfd647e6e794240827b3913d6578117",
+      "sourceSha256": "2c9fa5dee380b637ac9842c687a39f329dfd647e6e794240827b3913d6578117",
+      "transform": "copy"
+    },
+    "android/compat/universal_ble/CentralCleanConnection.kt.inc": {
+      "sha256": "17ebf8bf02b919ef76bd85afb36eedd338871f4417f5f781190915e3062640a1",
+      "sourceSha256": "17ebf8bf02b919ef76bd85afb36eedd338871f4417f5f781190915e3062640a1",
+      "transform": "copy"
+    },
+    "android/compat/universal_ble/CentralConnectionState.kt.inc": {
+      "sha256": "32dc26770ed1dbd4424b51acc88d2186aa732c0f92bbb30d7da5e2f70d77b374",
+      "sourceSha256": "32dc26770ed1dbd4424b51acc88d2186aa732c0f92bbb30d7da5e2f70d77b374",
+      "transform": "copy"
+    },
+    "android/compat/universal_ble/CentralDiscovery.kt.inc": {
+      "sha256": "79918166d13afaffa56e70ad99644251f47acd09737ced19a9f44f0ef37446d2",
+      "sourceSha256": "79918166d13afaffa56e70ad99644251f47acd09737ced19a9f44f0ef37446d2",
+      "transform": "copy"
+    },
+    "android/compat/universal_ble/CentralDiscoveryTest.kt": {
+      "sha256": "ae228dfb70dbf18e10960e7d845da915947081f69945378db7eff9cde3b9409f",
+      "sourceSha256": "ae228dfb70dbf18e10960e7d845da915947081f69945378db7eff9cde3b9409f",
+      "transform": "copy"
+    },
+    "android/compat/universal_ble/CentralLifetime.kt.inc": {
+      "sha256": "743b22f820cddbba8ca1c95e4abfe8af939a4b11eaf2e1731f969cb1a770a9c2",
+      "sourceSha256": "743b22f820cddbba8ca1c95e4abfe8af939a4b11eaf2e1731f969cb1a770a9c2",
+      "transform": "copy"
+    },
+    "android/compat/universal_ble/CentralNotification.kt.inc": {
+      "sha256": "2d27835b89b0705c1509d4469310b72384e4b937d549a2e4442a228e069b89f9",
+      "sourceSha256": "2d27835b89b0705c1509d4469310b72384e4b937d549a2e4442a228e069b89f9",
+      "transform": "copy"
+    },
     "android/compat/universal_ble/NotificationGate.kt": {
       "sha256": "b71b482d50dfc3f7c50753fb9c5764aa22f86e92606555f4c6dc3dd946c40f6f",
       "sourceSha256": "b71b482d50dfc3f7c50753fb9c5764aa22f86e92606555f4c6dc3dd946c40f6f",
+      "transform": "copy"
+    },
+    "android/compat/universal_ble/OwnedAdvertisingSet.kt": {
+      "sha256": "f94e4f153d26866620dd48143f33f3795b798780e44179237820a07c24c5d291",
+      "sourceSha256": "f94e4f153d26866620dd48143f33f3795b798780e44179237820a07c24c5d291",
+      "transform": "copy"
+    },
+    "android/compat/universal_ble/OwnedGattService.kt": {
+      "sha256": "24459a5bad02af82b79999ff2b31719229056938a9f14ab74273d9bb913d5e18",
+      "sourceSha256": "24459a5bad02af82b79999ff2b31719229056938a9f14ab74273d9bb913d5e18",
+      "transform": "copy"
+    },
+    "android/compat/universal_ble/PeripheralConnectionState.kt.inc": {
+      "sha256": "ea7b65b72afdb5dd674a925927a6309bb99f59ed4f2889d457fdb6fbf15aef74",
+      "sourceSha256": "ea7b65b72afdb5dd674a925927a6309bb99f59ed4f2889d457fdb6fbf15aef74",
       "transform": "copy"
     },
     "android/compat/universal_ble/PeripheralRadioEpoch.kt": {
@@ -701,18 +821,28 @@
       "transform": "copy"
     },
     "android/compat/universal_ble/RadioLifetime.kt.inc": {
-      "sha256": "567000b3aff882d444b8a4adcd9616852a5ab9a93ee03e1ff1632b8b84275bff",
-      "sourceSha256": "567000b3aff882d444b8a4adcd9616852a5ab9a93ee03e1ff1632b8b84275bff",
+      "sha256": "61a0a6b46ee3601a483f811ccba8ffb3409f02e4bb1ccc1fbcefd2e5b3c4bc79",
+      "sourceSha256": "61a0a6b46ee3601a483f811ccba8ffb3409f02e4bb1ccc1fbcefd2e5b3c4bc79",
+      "transform": "copy"
+    },
+    "android/compat/universal_ble/ScanStopTest.kt": {
+      "sha256": "67454a44caf3bd0ad4ad8f391c9115d0fa7d38b3bac4db64babcdd3f258ba110",
+      "sourceSha256": "67454a44caf3bd0ad4ad8f391c9115d0fa7d38b3bac4db64babcdd3f258ba110",
+      "transform": "copy"
+    },
+    "android/compat/universal_ble/StopScan.kt.inc": {
+      "sha256": "d25f98ceb004225033896599cffd9c3eab1b30fce456cd16941cd25ca441beff",
+      "sourceSha256": "d25f98ceb004225033896599cffd9c3eab1b30fce456cd16941cd25ca441beff",
       "transform": "copy"
     },
     "android/compat/universal_ble/UpdateCharacteristic.kt.inc": {
-      "sha256": "adb66f6ed452090aaa40d9e081f666d52ed1df8cce09acfdca46f565ed1304e0",
-      "sourceSha256": "adb66f6ed452090aaa40d9e081f666d52ed1df8cce09acfdca46f565ed1304e0",
+      "sha256": "db9856a7a8c9e3d819cf84798db55eb7e7bd5a11e43ed151eb1bc927aae502da",
+      "sourceSha256": "db9856a7a8c9e3d819cf84798db55eb7e7bd5a11e43ed151eb1bc927aae502da",
       "transform": "copy"
     },
     "android/compat/universal_ble/patch.gradle": {
-      "sha256": "d27e11b89ed47f14f859d50265847b2d45769b6529cfdba8401c7185b6abc5c3",
-      "sourceSha256": "d27e11b89ed47f14f859d50265847b2d45769b6529cfdba8401c7185b6abc5c3",
+      "sha256": "1fe0b922f899397c481af261ced9c88948e93c0d799e4fcca70c22f79848f733",
+      "sourceSha256": "1fe0b922f899397c481af261ced9c88948e93c0d799e4fcca70c22f79848f733",
       "transform": "copy"
     },
     "android/gradle.properties": {
@@ -745,6 +875,346 @@
       "sourceSha256": "31a03be15d081c6f7b27c55b3473b147bf53ffb0962169aec6de54fd1cc7a7fc",
       "transform": "copy"
     },
+    "native/private_internet/curve.c": {
+      "sha256": "8ba22dd6fcdbae41a3f5e5f928aa5da340745b691e094d7fdb57c2048e939bd9",
+      "sourceSha256": "8ba22dd6fcdbae41a3f5e5f928aa5da340745b691e094d7fdb57c2048e939bd9",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/COPYING": {
+      "sha256": "a735999c7e5649df6fcda6fb06ab97435851c392b1b93494ae8725f37441632f",
+      "sourceSha256": "a735999c7e5649df6fcda6fb06ab97435851c392b1b93494ae8725f37441632f",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/include/secp256k1.h": {
+      "sha256": "b20af3448985fa64e61b07cc9937f23f873e40e38a6cde169ad4ee4af55cd830",
+      "sourceSha256": "b20af3448985fa64e61b07cc9937f23f873e40e38a6cde169ad4ee4af55cd830",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/include/secp256k1_ecdh.h": {
+      "sha256": "ad314d14cb79a79d4113862f21e0deccf37962db7811c801dab2899f91dd8222",
+      "sourceSha256": "ad314d14cb79a79d4113862f21e0deccf37962db7811c801dab2899f91dd8222",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/include/secp256k1_extrakeys.h": {
+      "sha256": "7c3468c9fd192ad152c5cf042cb44938961d752fcf19966123ce6a5e3fd31637",
+      "sourceSha256": "7c3468c9fd192ad152c5cf042cb44938961d752fcf19966123ce6a5e3fd31637",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/include/secp256k1_preallocated.h": {
+      "sha256": "b7283d4cc9c13bb2572dc92e69cea76f3270403baf5748ea4d91a1064b951b85",
+      "sourceSha256": "b7283d4cc9c13bb2572dc92e69cea76f3270403baf5748ea4d91a1064b951b85",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/include/secp256k1_schnorrsig.h": {
+      "sha256": "9b72c2199046d815df533d61a0287c1f4ca73cdef2195666c0c57d284e0c84cc",
+      "sourceSha256": "9b72c2199046d815df533d61a0287c1f4ca73cdef2195666c0c57d284e0c84cc",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/assumptions.h": {
+      "sha256": "cc875f356cc8f7f272def71f7d7261e44cc27a18a5b668cd8192c84d238e4e68",
+      "sourceSha256": "cc875f356cc8f7f272def71f7d7261e44cc27a18a5b668cd8192c84d238e4e68",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/checkmem.h": {
+      "sha256": "f367089bffa53b8998047de2f718f75d627dad549a1e5dc2a9ce9ab9f581ffe8",
+      "sourceSha256": "f367089bffa53b8998047de2f718f75d627dad549a1e5dc2a9ce9ab9f581ffe8",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/ecdsa.h": {
+      "sha256": "f97753416b0971133ad9d8acf9af02259931d0285a0333a9753201a353070ef6",
+      "sourceSha256": "f97753416b0971133ad9d8acf9af02259931d0285a0333a9753201a353070ef6",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/ecdsa_impl.h": {
+      "sha256": "883ad9ac4dfa224a1cc97bc2a4cc09b1078545a1632917dac2524a18ba4e53ee",
+      "sourceSha256": "883ad9ac4dfa224a1cc97bc2a4cc09b1078545a1632917dac2524a18ba4e53ee",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/eckey.h": {
+      "sha256": "cf511599285faecd27ace6191eca3945d85bc852b11076a1b1727759a6b03056",
+      "sourceSha256": "cf511599285faecd27ace6191eca3945d85bc852b11076a1b1727759a6b03056",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/eckey_impl.h": {
+      "sha256": "4d327c593520c3f60f7b86d407df0870c26cf58037e4156ba8f92258304fd6b6",
+      "sourceSha256": "4d327c593520c3f60f7b86d407df0870c26cf58037e4156ba8f92258304fd6b6",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/ecmult.h": {
+      "sha256": "1e87f35efb7e7e5b6ea1d6ec22bbaeab33ccd4eacc41a9092ee518ece9237ced",
+      "sourceSha256": "1e87f35efb7e7e5b6ea1d6ec22bbaeab33ccd4eacc41a9092ee518ece9237ced",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/ecmult_compute_table.h": {
+      "sha256": "5a8ce69b18d777c3ad608ef173fd6a47c75b9c37bc6801f19ca4c44eb4b9f8f6",
+      "sourceSha256": "5a8ce69b18d777c3ad608ef173fd6a47c75b9c37bc6801f19ca4c44eb4b9f8f6",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/ecmult_compute_table_impl.h": {
+      "sha256": "6082339f616cd5a628300df24e66353c1374a117e24ddd474fe6151dbc620d60",
+      "sourceSha256": "6082339f616cd5a628300df24e66353c1374a117e24ddd474fe6151dbc620d60",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/ecmult_const.h": {
+      "sha256": "4705e7baabcbf8fd1853f8cef45a7f6a3075b98925d91cc209afda2c956942ba",
+      "sourceSha256": "4705e7baabcbf8fd1853f8cef45a7f6a3075b98925d91cc209afda2c956942ba",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/ecmult_const_impl.h": {
+      "sha256": "07238bcf17c3292bb8198f7f37baf068bdc9a6a57f843c439e220eb08f400607",
+      "sourceSha256": "07238bcf17c3292bb8198f7f37baf068bdc9a6a57f843c439e220eb08f400607",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/ecmult_gen.h": {
+      "sha256": "b15359caff9a96a348d23305b20b6b0f24d667d2614e3e078b0749e3aaedeb75",
+      "sourceSha256": "b15359caff9a96a348d23305b20b6b0f24d667d2614e3e078b0749e3aaedeb75",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/ecmult_gen_compute_table.h": {
+      "sha256": "51eb54b0cb7b49b25cf751efb2799322d73c97bc9bdd2a263feff2d2d6eeff9f",
+      "sourceSha256": "51eb54b0cb7b49b25cf751efb2799322d73c97bc9bdd2a263feff2d2d6eeff9f",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/ecmult_gen_compute_table_impl.h": {
+      "sha256": "9ae524743bb5871bff7e41e48b61218336b1919769132aafa944283ef1bb88f2",
+      "sourceSha256": "9ae524743bb5871bff7e41e48b61218336b1919769132aafa944283ef1bb88f2",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/ecmult_gen_impl.h": {
+      "sha256": "a97fb72b41a12644520c09e9290346e7bd52c48492a74d6c90613e869163f88b",
+      "sourceSha256": "a97fb72b41a12644520c09e9290346e7bd52c48492a74d6c90613e869163f88b",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/ecmult_impl.h": {
+      "sha256": "ce70d26cb987c9bb2a2477389459437fc2831546c9c14404b58cf7ed07f32cc1",
+      "sourceSha256": "ce70d26cb987c9bb2a2477389459437fc2831546c9c14404b58cf7ed07f32cc1",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/field.h": {
+      "sha256": "4a044d83637686a021448c152bcef029337af9c53ce5d70983b73fa450b58ffc",
+      "sourceSha256": "4a044d83637686a021448c152bcef029337af9c53ce5d70983b73fa450b58ffc",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/field_10x26.h": {
+      "sha256": "ba9a43b62e7e70e6e18af2787bd01dfc3a57fea527cf8ad0333194211ac7d7de",
+      "sourceSha256": "ba9a43b62e7e70e6e18af2787bd01dfc3a57fea527cf8ad0333194211ac7d7de",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/field_10x26_impl.h": {
+      "sha256": "4c23a9466b333a49e2a974f3472cec8a5379fcd69fb8ff2ebc76d1aafd444784",
+      "sourceSha256": "4c23a9466b333a49e2a974f3472cec8a5379fcd69fb8ff2ebc76d1aafd444784",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/field_5x52.h": {
+      "sha256": "cbaa91c253ba84d99efcd334c7a39906c164d5edf3cde81200a44a606205cdce",
+      "sourceSha256": "cbaa91c253ba84d99efcd334c7a39906c164d5edf3cde81200a44a606205cdce",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/field_5x52_impl.h": {
+      "sha256": "2c42559c21f23ca02848b76b29c5a2aca36d2fd932b902adfc9ba755ff850f6c",
+      "sourceSha256": "2c42559c21f23ca02848b76b29c5a2aca36d2fd932b902adfc9ba755ff850f6c",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/field_5x52_int128_impl.h": {
+      "sha256": "9f3071c7da547b94e0e6eabe0dbedc42535ea7c470f1dc891d0a24aa5d19dcf7",
+      "sourceSha256": "9f3071c7da547b94e0e6eabe0dbedc42535ea7c470f1dc891d0a24aa5d19dcf7",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/field_impl.h": {
+      "sha256": "a0ffc1e76ae4087ecb0a38bff62924710c5094ba9a209aeadc73a291b2f7b2af",
+      "sourceSha256": "a0ffc1e76ae4087ecb0a38bff62924710c5094ba9a209aeadc73a291b2f7b2af",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/group.h": {
+      "sha256": "f5f85b79a0c1659bf0a85ff199844b60fc2ace13d46c15fcac518e1db0ee1fb0",
+      "sourceSha256": "f5f85b79a0c1659bf0a85ff199844b60fc2ace13d46c15fcac518e1db0ee1fb0",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/group_impl.h": {
+      "sha256": "f55f65b95486c79ab44b55a767fb0879b27983a119757f9207b3c367478ff29e",
+      "sourceSha256": "f55f65b95486c79ab44b55a767fb0879b27983a119757f9207b3c367478ff29e",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/hash.h": {
+      "sha256": "4a30c765a9bd49b57bba6a0879fdea66f915f606e6f9f4c92abf580668d50999",
+      "sourceSha256": "4a30c765a9bd49b57bba6a0879fdea66f915f606e6f9f4c92abf580668d50999",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/hash_impl.h": {
+      "sha256": "e7d20d64807cda921dbb816fdc80085287272a718cc5f97c15720449317196d2",
+      "sourceSha256": "e7d20d64807cda921dbb816fdc80085287272a718cc5f97c15720449317196d2",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/hsort.h": {
+      "sha256": "220cb669835d34c252598ecff860c93edda337a9f8c2fc07b2b6cead7d48b284",
+      "sourceSha256": "220cb669835d34c252598ecff860c93edda337a9f8c2fc07b2b6cead7d48b284",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/hsort_impl.h": {
+      "sha256": "2861489c01b927b27d99efe173799a812434748b4addd30d102187ce4f3b66a9",
+      "sourceSha256": "2861489c01b927b27d99efe173799a812434748b4addd30d102187ce4f3b66a9",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/int128.h": {
+      "sha256": "89ac5d91d64f857038d063dd70eec4b29b4f32aa218c790fe049137c347186cb",
+      "sourceSha256": "89ac5d91d64f857038d063dd70eec4b29b4f32aa218c790fe049137c347186cb",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/int128_impl.h": {
+      "sha256": "5683c02dfc495639da259d80624711c1c449bbaee6186729e399e713a28b4719",
+      "sourceSha256": "5683c02dfc495639da259d80624711c1c449bbaee6186729e399e713a28b4719",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/int128_native.h": {
+      "sha256": "b4c52c7ff091083f5eca9879b98641c7a38356a3c5321cbcc22ae1573e7711e1",
+      "sourceSha256": "b4c52c7ff091083f5eca9879b98641c7a38356a3c5321cbcc22ae1573e7711e1",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/int128_native_impl.h": {
+      "sha256": "ecaafefadbde3db034d4f44678096833d2d113fd21b4ff7044095b6153ec03a8",
+      "sourceSha256": "ecaafefadbde3db034d4f44678096833d2d113fd21b4ff7044095b6153ec03a8",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/int128_struct.h": {
+      "sha256": "0733b3a65719a1e9a8fb3564c71a38f2f31ca3522f40087d536dba90361b66e7",
+      "sourceSha256": "0733b3a65719a1e9a8fb3564c71a38f2f31ca3522f40087d536dba90361b66e7",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/int128_struct_impl.h": {
+      "sha256": "0b4e2200327f5357078ba43b0e0514c58c2b1eb217b87ebc14d95efb913b5be2",
+      "sourceSha256": "0b4e2200327f5357078ba43b0e0514c58c2b1eb217b87ebc14d95efb913b5be2",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/modinv32.h": {
+      "sha256": "774887ccd462b145434d1d6b9ae9455aa3618e791544a2b61267e18931d5010d",
+      "sourceSha256": "774887ccd462b145434d1d6b9ae9455aa3618e791544a2b61267e18931d5010d",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/modinv32_impl.h": {
+      "sha256": "befe02af7099a871677c7b05a81302dff5a4dc1d59f19b20bcb58cc28e096112",
+      "sourceSha256": "befe02af7099a871677c7b05a81302dff5a4dc1d59f19b20bcb58cc28e096112",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/modinv64.h": {
+      "sha256": "b71cf177d768beac28fcb4f0ef545aafaad16ad0f275c70ee4c60b5f7549ac41",
+      "sourceSha256": "b71cf177d768beac28fcb4f0ef545aafaad16ad0f275c70ee4c60b5f7549ac41",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/modinv64_impl.h": {
+      "sha256": "1254dc7ea941fc4d4ef0a85eed80db58d9e2647a8b8d19238d6afc048d63764d",
+      "sourceSha256": "1254dc7ea941fc4d4ef0a85eed80db58d9e2647a8b8d19238d6afc048d63764d",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/modules/ecdh/main_impl.h": {
+      "sha256": "36646341e69ae46be9d1fd67860eea3819f00c7f8707020d1bc89ed3f1f88e3a",
+      "sourceSha256": "36646341e69ae46be9d1fd67860eea3819f00c7f8707020d1bc89ed3f1f88e3a",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/modules/extrakeys/main_impl.h": {
+      "sha256": "6c002046bda20ffb8767cac1c6800dd3b8e9be9e648772a1498539159a4b4937",
+      "sourceSha256": "6c002046bda20ffb8767cac1c6800dd3b8e9be9e648772a1498539159a4b4937",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/modules/schnorrsig/main_impl.h": {
+      "sha256": "c427a1b90af376af23157268fafc844097970e44d718c68b1e2fe74c3a37b3b5",
+      "sourceSha256": "c427a1b90af376af23157268fafc844097970e44d718c68b1e2fe74c3a37b3b5",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/precomputed_ecmult.c": {
+      "sha256": "1fba19c482de09f566ed9e7bf6a526e4edb59a1cf38218e3ab413000a0e0deda",
+      "sourceSha256": "1fba19c482de09f566ed9e7bf6a526e4edb59a1cf38218e3ab413000a0e0deda",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/precomputed_ecmult.h": {
+      "sha256": "d792b8a49759deff5f1e4092558fa9ae11d24e02695e44bee63a8f0ba8e18503",
+      "sourceSha256": "d792b8a49759deff5f1e4092558fa9ae11d24e02695e44bee63a8f0ba8e18503",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/precomputed_ecmult_gen.c": {
+      "sha256": "c0a7af0884b7b07962be67e9da674e0d75a8d412d116153b8eae2a9e5527d401",
+      "sourceSha256": "c0a7af0884b7b07962be67e9da674e0d75a8d412d116153b8eae2a9e5527d401",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/precomputed_ecmult_gen.h": {
+      "sha256": "8f514bed441bccf7e34ff05ff49d3a44e9395519a8fdcf176e6aeab7b5dbd5fc",
+      "sourceSha256": "8f514bed441bccf7e34ff05ff49d3a44e9395519a8fdcf176e6aeab7b5dbd5fc",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/scalar.h": {
+      "sha256": "4e9622fb9b90e971ee40f1f5b7598fc5067870512db1ace4241333d1329e856b",
+      "sourceSha256": "4e9622fb9b90e971ee40f1f5b7598fc5067870512db1ace4241333d1329e856b",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/scalar_4x64.h": {
+      "sha256": "42aed583b28bda7982c54a6f63e50c0ae5f9c27d5f66d92ec6bf6c90e765735a",
+      "sourceSha256": "42aed583b28bda7982c54a6f63e50c0ae5f9c27d5f66d92ec6bf6c90e765735a",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/scalar_4x64_impl.h": {
+      "sha256": "92bc1023ee0e53cbd955a779b2f70d8b29bdc51ca02b61f23dda7054455264de",
+      "sourceSha256": "92bc1023ee0e53cbd955a779b2f70d8b29bdc51ca02b61f23dda7054455264de",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/scalar_8x32.h": {
+      "sha256": "0614cea113aea88a47ef3b2ba8167722e850d7b2a696a4f16b03ec9a320ef1d6",
+      "sourceSha256": "0614cea113aea88a47ef3b2ba8167722e850d7b2a696a4f16b03ec9a320ef1d6",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/scalar_8x32_impl.h": {
+      "sha256": "19ad58cb2a3699c979ee2baf072586302ff2b3a7cfe59c7bd91c5c01120e8727",
+      "sourceSha256": "19ad58cb2a3699c979ee2baf072586302ff2b3a7cfe59c7bd91c5c01120e8727",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/scalar_impl.h": {
+      "sha256": "6ba654bd4edc0349d1d7f1dfc25ba2d73dd9f2ecdca8078e384bf7b7837d663f",
+      "sourceSha256": "6ba654bd4edc0349d1d7f1dfc25ba2d73dd9f2ecdca8078e384bf7b7837d663f",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/scalar_low.h": {
+      "sha256": "3cab20db10224ff85ee7c6d975d2968c1370ed8e96ea26b94650f6e2bac31ac4",
+      "sourceSha256": "3cab20db10224ff85ee7c6d975d2968c1370ed8e96ea26b94650f6e2bac31ac4",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/scalar_low_impl.h": {
+      "sha256": "188ea86c20ada218798c558fed63f0ed6267e3cf5ee7e79be2db07cc8584c064",
+      "sourceSha256": "188ea86c20ada218798c558fed63f0ed6267e3cf5ee7e79be2db07cc8584c064",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/scratch.h": {
+      "sha256": "4af5e1ff665c0418bcc5b1c2de954e7b377f9bdfdd4309e0296938918fac11ef",
+      "sourceSha256": "4af5e1ff665c0418bcc5b1c2de954e7b377f9bdfdd4309e0296938918fac11ef",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/scratch_impl.h": {
+      "sha256": "294a55d429fa4cc9dec46ade345bbb2bfdff4055eb1cbf1ba6168a23e5e74db6",
+      "sourceSha256": "294a55d429fa4cc9dec46ade345bbb2bfdff4055eb1cbf1ba6168a23e5e74db6",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/secp256k1.c": {
+      "sha256": "c9eff089d8cd7c5b3a843bf5ca1cc9d3fdac3a4a84b7d446e5a53e2bbd0d712a",
+      "sourceSha256": "c9eff089d8cd7c5b3a843bf5ca1cc9d3fdac3a4a84b7d446e5a53e2bbd0d712a",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/selftest.h": {
+      "sha256": "2eda8afb246812b36e9761977c93ed75a95e1ccfbdab1c31ffba4986b937335e",
+      "sourceSha256": "2eda8afb246812b36e9761977c93ed75a95e1ccfbdab1c31ffba4986b937335e",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/unit_test.h": {
+      "sha256": "650eac2b31c6eedd961023f339332136a4c1cf72e06bab05431645acdc1a1510",
+      "sourceSha256": "650eac2b31c6eedd961023f339332136a4c1cf72e06bab05431645acdc1a1510",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/util.h": {
+      "sha256": "1ae020ca4feba019413b549de263e7c07c656fa1f9edd6b63cc563943ae4097b",
+      "sourceSha256": "1ae020ca4feba019413b549de263e7c07c656fa1f9edd6b63cc563943ae4097b",
+      "transform": "copy"
+    },
+    "native/private_internet/secp256k1/src/util_local_visibility.h": {
+      "sha256": "d47d4a58f40157ab2a298151f366c5ebec8f7a1e7aaba88e36b530b1c01584ca",
+      "sourceSha256": "d47d4a58f40157ab2a298151f366c5ebec8f7a1e7aaba88e36b530b1c01584ca",
+      "transform": "copy"
+    },
     "tool/native/android_received_aac_recipe.json": {
       "sha256": "298de25af104d130f519877e57e0dcdc04f9b310353d491403eec06dd4d4d5d4",
       "sourceSha256": "298de25af104d130f519877e57e0dcdc04f9b310353d491403eec06dd4d4d5d4",
@@ -758,6 +1228,6 @@
   },
   "platform": "android",
   "schema": 1,
-  "sourceRevision": "7ac3e00c98bbdd4b877ad5abc1021928a03864b3",
-  "version": "0.3.0"
+  "sourceRevision": "f41d19199939c41d435e8b484c5bb20f4f083362",
+  "version": "0.5.0"
 }

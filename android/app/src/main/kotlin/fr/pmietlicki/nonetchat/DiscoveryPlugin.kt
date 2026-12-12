@@ -23,10 +23,12 @@ class DiscoveryPlugin(private val onEligibilityRevoked: () -> Unit = {}) : Flutt
     private var contrastChannel: EventChannel? = null
     private var systemContrast: SystemContrast? = null
     private var storageExecutor: java.util.concurrent.ExecutorService? = null
+    private var installedPackage: AndroidInstalledPackageRead? = null
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var activity: Activity? = null
     private var activityBinding: ActivityPluginBinding? = null
     private var bluetoothResult: MethodChannel.Result? = null
+    private var contactCardResult: MethodChannel.Result? = null
     private class Export(val source: java.io.File, val result: MethodChannel.Result) {
         @Volatile var cancelled = false
     }
@@ -59,6 +61,11 @@ class DiscoveryPlugin(private val onEligibilityRevoked: () -> Unit = {}) : Flutt
                                 null
                             }
                             "post" -> presenter.post(call.arguments as Map<*, *>)
+                            "retireEnrichedPreviews" -> presenter.retireEnrichedPreviews(
+                                call.argument<String>("owner") ?: "",
+                                call.argument<String>("sosTitle") ?: "",
+                                call.argument<String>("sosBody") ?: "",
+                            )
                             "pending" -> presenter.pending(call.argument<Number>("now")?.toLong() ?: -1L)
                             "complete" -> {
                                 presenter.complete(call.argument<String>("token") ?: "",
@@ -89,6 +96,7 @@ class DiscoveryPlugin(private val onEligibilityRevoked: () -> Unit = {}) : Flutt
             setStreamHandler(systemContrast)
         }
         storageExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
+        installedPackage = AndroidInstalledPackageRead(context, storageExecutor!!, mainHandler)
         channel = MethodChannel(binding.binaryMessenger, "fr.pmietlicki.nonetchat/discovery")
         DiscoveryRuntime.bind(channel)
         channel.setMethodCallHandler { call, result ->
@@ -99,6 +107,22 @@ class DiscoveryPlugin(private val onEligibilityRevoked: () -> Unit = {}) : Flutt
                         call.argument<String>("kind") ?: "", call.argument<String>("channelId") ?: "",
                         call.argument<LongArray>("pattern") ?: longArrayOf()))
                     "state" -> result.success(settings.snapshot())
+                    "lockWindowIdentity" -> result.success(
+                        (activity as? MainActivity)?.takeUnless {
+                            it.isFinishing || it.isDestroyed
+                        }?.lockWindowIdentity,
+                    )
+                    "protectTaskPreview" -> result.success(
+                        (activity as? MainActivity)?.takeIf {
+                            !it.isFinishing && !it.isDestroyed &&
+                                it.lockWindowIdentity == call.argument<String>("window")
+                        }?.protectTaskPreview(
+                            call.argument<Boolean>("enabled") ?: error("Missing window mode"),
+                        ) == true,
+                    )
+                    "blocksLocalScreenshots" -> result.success(
+                        android.os.Build.VERSION.SDK_INT < 33,
+                    )
                     "googlePlayServices" -> result.success(
                         com.google.android.gms.common.GoogleApiAvailability.getInstance()
                             .isGooglePlayServicesAvailable(context) == com.google.android.gms.common.ConnectionResult.SUCCESS)
@@ -106,6 +130,7 @@ class DiscoveryPlugin(private val onEligibilityRevoked: () -> Unit = {}) : Flutt
                     "eligibility" -> {
                         val eligible = call.argument<Boolean>("eligible") == true
                         settings.setEligibility(eligible)
+                        if (!eligible) installedPackage?.stopForPolicy()
                         if (!eligible) onEligibilityRevoked()
                         if (!eligible) context.stopService(Intent(context, DiscoveryService::class.java))
                         result.success(null)
@@ -184,15 +209,34 @@ class DiscoveryPlugin(private val onEligibilityRevoked: () -> Unit = {}) : Flutt
                         ArrivalAlarms.enqueue {
                             try {
                                 ArrivalAlarms(context).clearAll()
-                                PhoneNotifications(context).reset()
-                                settings.clearLocalState()
-                                (context.getSystemService(android.content.Context.NOTIFICATION_SERVICE)
-                                    as android.app.NotificationManager).cancelAll()
-                                result.success(null)
+                                PhoneNotifications.enqueue {
+                                    try {
+                                        PhoneNotifications(context).reset()
+                                        settings.clearLocalState()
+                                        // ImagePickerCache in image_picker_android 0.8.13+25.
+                                        val pickerCache = context.getSharedPreferences(
+                                            "flutter_image_picker_shared_preference", android.content.Context.MODE_PRIVATE)
+                                        check(pickerCache.edit().clear().commit() && pickerCache.all.isEmpty())
+                                        result.success(null)
+                                    } catch (_: Exception) {
+                                        result.error("UNAVAILABLE", "Local reset unavailable", null)
+                                    }
+                                }
                             } catch (_: Exception) {
                                 result.error("UNAVAILABLE", "Local reset unavailable", null)
                             }
                         }
+                    }
+                    "confirmLocalSecretErasure" -> {
+                        check(localResetPending(context))
+                        // The app uses the default FlutterSecureStorage options.
+                        // Its delete uses apply(); commit the same removal before
+                        // we allow Flutter to clear the durable reset marker.
+                        val config = com.it_nomads.fluttersecurestorage.FlutterSecureStorageConfig(emptyMap())
+                        val store = context.getSharedPreferences(
+                            config.effectiveDataPrefsName, android.content.Context.MODE_PRIVATE)
+                        check(store.edit().clear().commit() && store.all.isEmpty())
+                        result.success(null)
                     }
                     "enableBluetooth" -> enableBluetooth(result)
                     "wifiSettings" -> {
@@ -210,11 +254,53 @@ class DiscoveryPlugin(private val onEligibilityRevoked: () -> Unit = {}) : Flutt
         // available to the same engine while no activity is attached.
         utilityChannel = MethodChannel(binding.binaryMessenger, "com.nonetchat/native_utils")
         utilityChannel!!.setMethodCallHandler { call, result ->
+            if (installedPackage?.handle(call, result) == true) return@setMethodCallHandler
+            if (call.method == "presentContactCard") {
+                val host = activity
+                if (host == null || contactCardResult != null || localResetPending(context)) {
+                    result.success(false)
+                    return@setMethodCallHandler
+                }
+                contactCardResult = result
+                if (!ContactCardEditor.present(host, call.arguments, PRESENT_CONTACT_CARD)) {
+                    contactCardResult = null
+                    result.success(false)
+                }
+                return@setMethodCallHandler
+            }
             if (call.method == "systemHighContrast") {
                 // AOSP Settings.Secure.ACCESSIBILITY_HIGH_TEXT_CONTRAST_ENABLED
                 // is a stable system setting, but its constant is @hide.
                 // Read only; never change accessibility preferences.
                 result.success(SystemContrast.read(context))
+                return@setMethodCallHandler
+            }
+            if (call.method == "confirmDeferredPrekeyWrite") {
+                val owner = context
+                val executor = storageExecutor
+                if (executor == null) {
+                    result.error("UNAVAILABLE", "Secure storage unavailable", null)
+                    return@setMethodCallHandler
+                }
+                executor.execute {
+                    val committed = try {
+                        // Match flutter_secure_storage 10.3.4's default data
+                        // preferences. commit waits for the plugin's apply.
+                        val config = com.it_nomads.fluttersecurestorage.FlutterSecureStorageConfig(emptyMap())
+                        val store = owner.getSharedPreferences(
+                            config.effectiveDataPrefsName, android.content.Context.MODE_PRIVATE)
+                        !localResetPending(owner) && store.edit().commit() && !localResetPending(owner)
+                    } catch (_: Exception) {
+                        false
+                    }
+                    mainHandler.post {
+                        if (committed && storageExecutor === executor) {
+                            result.success(null)
+                        } else {
+                            result.error("UNAVAILABLE", "Secure storage unavailable", null)
+                        }
+                    }
+                }
                 return@setMethodCallHandler
             }
             if (call.method == "attachmentDigest") {
@@ -322,6 +408,13 @@ class DiscoveryPlugin(private val onEligibilityRevoked: () -> Unit = {}) : Flutt
         catch (e: Exception) { bluetoothResult = null; throw e }
     }
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
+        if (requestCode == PRESENT_CONTACT_CARD) {
+            val pending = contactCardResult
+            contactCardResult = null
+            // Both Cancel and Save close the sheet. Only Contacts owns the save.
+            pending?.success(true)
+            return true
+        }
         if (requestCode == EXPORT_ATTACHMENT) {
             val pending = export ?: return true
             val uri = data?.data
@@ -384,10 +477,25 @@ class DiscoveryPlugin(private val onEligibilityRevoked: () -> Unit = {}) : Flutt
         bluetoothResult = null
         DiscoveryRuntime.uiDetached()
     }
-    override fun onDetachedFromActivity() = detach()
+    private fun retireContactCard() {
+        val pending = contactCardResult ?: return
+        contactCardResult = null
+        try {
+            activity?.finishActivity(PRESENT_CONTACT_CARD)
+            pending.success(true)
+        } catch (_: RuntimeException) {
+            pending.success(false)
+        }
+    }
+
+    override fun onDetachedFromActivity() {
+        retireContactCard()
+        detach()
+    }
     override fun onDetachedFromActivityForConfigChanges() = detach()
     override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) = onAttachedToActivity(binding)
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        retireContactCard()
         contrastChannel?.setStreamHandler(null)
         contrastChannel = null
         systemContrast?.close()
@@ -402,11 +510,14 @@ class DiscoveryPlugin(private val onEligibilityRevoked: () -> Unit = {}) : Flutt
         notificationChannel?.setMethodCallHandler(null)
         notificationChannel = null
         PhoneNotifications.bind(null)
+        installedPackage?.dispose()
+        installedPackage = null
         storageExecutor?.shutdown()
         storageExecutor = null
     }
     companion object {
         private const val ENABLE_BLUETOOTH = 45822
         private const val EXPORT_ATTACHMENT = 45823
+        private const val PRESENT_CONTACT_CARD = 45824
     }
 }

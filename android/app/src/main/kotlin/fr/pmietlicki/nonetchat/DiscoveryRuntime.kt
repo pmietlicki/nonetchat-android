@@ -1,6 +1,7 @@
 package fr.pmietlicki.nonetchat
 
 import android.content.Context
+import android.app.Activity
 import android.content.IntentFilter
 import android.bluetooth.BluetoothAdapter
 import android.net.wifi.WifiManager
@@ -21,6 +22,7 @@ internal object DiscoveryRuntime {
     val owners = RuntimeOwnership()
     private var engine: FlutterEngine? = null
     private var channel: MethodChannel? = null
+    private var talkieOutput: TalkiePcmPlugin? = null
     private var ready = CompletableDeferred<Boolean>()
     private val handler = Handler(Looper.getMainLooper())
     private var wakeRequested = false
@@ -65,24 +67,33 @@ internal object DiscoveryRuntime {
         val aware = WifiAwarePlugin()
         val hotspot = LocalHotspotPlugin()
         val localMedia = LocalMediaPlugin()
+        val talkie = TalkiePcmPlugin().also { talkieOutput = it }
         val finding = FindingPlugin()
         created.plugins.add(aware)
         created.plugins.add(hotspot)
         created.plugins.add(localMedia)
+        created.plugins.add(talkie)
         created.plugins.add(finding)
         created.plugins.add(MonitorRecordingMetadataPlugin())
+        created.plugins.add(TranslationDownloadPlugin())
         created.plugins.add(DiscoveryPlugin(onEligibilityRevoked = {
             aware.stopForPolicy()
             hotspot.stopForPolicy()
             localMedia.stopForPolicy()
+            talkie.retire()
             finding.stopForPolicy()
         }))
         created.addEngineLifecycleListener(object : FlutterEngine.EngineLifecycleListener {
-            override fun onPreEngineRestart() { localMedia.stopForPolicy(); finding.stopForPolicy() }
+            override fun onPreEngineRestart() {
+                localMedia.stopForPolicy()
+                finding.stopForPolicy()
+                talkie.retire()
+            }
             override fun onEngineWillDestroy() {
                 if (engine === created) {
                     engine = null
                     channel = null
+                    talkieOutput = null
                     wakeRequested = false
                     sleeping = false
                     radioReceiver?.let { radioContext?.unregisterReceiver(it) }
@@ -139,6 +150,7 @@ internal object DiscoveryRuntime {
         }, 5000L)
     }
     fun radiosChanged() { channel?.invokeMethod("radiosChanged", null) }
+    fun talkieWindowLost(activity: Activity) { talkieOutput?.windowLost(activity) }
     fun relayChanged() { channel?.invokeMethod("relayChanged", null) }
     fun backgroundDisabled(stopRevision: Long) {
         channel?.invokeMethod("backgroundDisabled", mapOf("stopRevision" to stopRevision))

@@ -46,6 +46,7 @@ internal class ArrivalAlarms(private val context: Context) {
             .put("emitted", state.emitted)
         for (field in TEXT_FIELDS) value.put(field, text.getString(field))
         text.optJSONObject("presentation")?.let { value.put("presentation", it) }
+        if (text.has("journeyOwner")) value.put("journeyOwner", text.getString("journeyOwner"))
         check(prefs.edit().putString(key, value.toString()).commit()) { "Could not save arrival alarm" }
     }
 
@@ -63,7 +64,7 @@ internal class ArrivalAlarms(private val context: Context) {
 
     fun schedule(key: String, revision: Int, remaining: Long, title: String, body: String,
                  channelName: String, channelDescription: String,
-                 presentation: JSONObject? = null): Boolean = synchronized(lock) {
+                 presentation: JSONObject? = null, journeyOwner: String? = null): Boolean = synchronized(lock) {
         valid(key)
         require(revision >= 0 && remaining in 0L..ArrivalDeadline.MAXIMUM_DELAY_MS)
         val text = JSONObject().put("title", title).put("body", body)
@@ -73,6 +74,11 @@ internal class ArrivalAlarms(private val context: Context) {
         if (presentation != null) {
             require(presentation.toString().toByteArray().size <= 32768)
             text.put("presentation", presentation)
+        }
+        journeyOwner?.let {
+            require(presentation == null)
+            valid(it)
+            text.put("journeyOwner", it)
         }
         check(prior != null || prefs.all.size < MAXIMUM_ALARMS) { "Arrival alarm capacity reached" }
         val elapsed = SystemClock.elapsedRealtime()
@@ -122,14 +128,20 @@ internal class ArrivalAlarms(private val context: Context) {
         for ((key, raw) in prefs.all) {
             if (key == keep || raw !is String) continue
             try {
-                val presentation = JSONObject(raw).optJSONObject("presentation") ?: continue
-                if (presentation.optString("owner") == owner &&
-                    presentation.optJSONObject("context")?.optString("scope") == "journey") cancel(key)
+                val text = JSONObject(raw)
+                val actionOwner = text.optJSONObject("presentation")?.let { presentation ->
+                    if (presentation.optJSONObject("context")?.optString("scope") == "journey") {
+                        presentation.optString("owner")
+                    } else null
+                }
+                val wearOwner = text.optString("journeyOwner").takeIf { it.isNotEmpty() }
+                if (owner == actionOwner || owner == wearOwner) cancel(key)
             } catch (_: Exception) { /* Isolate unreadable state, never adopt another account. */ }
         }
     }
 
     fun restore() = synchronized(lock) {
+        if (localResetPending(context)) return@synchronized
         for ((key, raw) in prefs.all) {
             if (raw !is String) continue
             try {
@@ -151,6 +163,7 @@ internal class ArrivalAlarms(private val context: Context) {
 
     @SuppressLint("MissingPermission") // notificationsAllowed checks API 33 permission before notify.
     fun fire(key: String, revision: Int) = synchronized(lock) {
+        if (localResetPending(context)) return@synchronized
         valid(key)
         val (old, text) = prefs.getString(key, null)?.let { decode(it) } ?: return@synchronized
         if (old.revision != revision || old.emitted) return@synchronized

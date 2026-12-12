@@ -11,6 +11,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
@@ -106,7 +108,10 @@ internal class PhoneNotifications(private val context: Context) {
             .setTimeoutAfter((arguments["timeoutMs"] as? Number)?.toLong()
                 ?: NotificationActionPolicy.LIFETIME_MS)
             .extend(NotificationCompat.WearableExtender().setDismissalId(tag))
-        val extras = android.os.Bundle().apply { putString("nonet_owner", owner) }
+        val extras = android.os.Bundle().apply {
+            putString("nonet_owner", owner)
+            if (arguments["previewPrivacy"] == "generic") putBoolean(GENERIC_PREVIEW, true)
+        }
         if (Build.VERSION.SDK_INT < 26) {
             // Older Android has no notification channels to apply the existing
             // sound/vibration settings on our behalf. Preserve that feedback.
@@ -169,10 +174,101 @@ internal class PhoneNotifications(private val context: Context) {
 
     fun postJson(arguments: JSONObject): Boolean = post(jsonValue(arguments) as Map<*, *>)
 
+    private enum class Preview { PRIVATE, SOS }
+
+    private fun enrichedPreview(shown: StatusBarNotification, account: String): Preview? {
+        val source = shown.notification
+        val postedBy = source.extras.getString("nonet_owner")
+        if ((postedBy != null && postedBy != account) || source.extras.getBoolean(GENERIC_PREVIEW)) {
+            return null
+        }
+        val tag = shown.tag
+        val declared = if (Build.VERSION.SDK_INT >= 26) source.channelId else null
+        val sos = declared == SOS_CHANNEL || declared == null &&
+            source.vibrate?.contentEquals(AttentionPolicy.pattern("sos", SOS_CHANNEL)!!) == true
+        val ownedSos = when {
+            tag?.startsWith("nonet:sos:contact:") == true -> shown.id == 1
+            tag?.startsWith("nonet:sos:group:") == true -> shown.id in GROUP_IDS
+            tag?.startsWith("nonet:area:") == true -> shown.id == 3
+            tag?.startsWith("nonet:chat:") == true -> shown.id == 1
+            tag == null -> shown.id == 1
+            else -> false
+        }
+        if (sos && ownedSos) return Preview.SOS
+
+        val channel = when {
+            tag == "nonet:bitchat:private" && shown.id == 4 -> "chat_received_channel_id"
+            tag == "nonet:file" && shown.id == 2 -> "file_transfer_channel_id"
+            tag == "nonet:nearby" && shown.id == 0 -> "user_nearby_channel_id"
+            (tag == null || tag.startsWith("nonet:chat:")) && shown.id == 1 ->
+                "chat_received_channel_id"
+            (tag == null || tag.startsWith("nonet:group:")) && shown.id in GROUP_IDS ->
+                "group_received_channel_id"
+            tag == null && shown.id == 0 -> "user_nearby_channel_id"
+            tag == null && shown.id == 2 -> "file_transfer_channel_id"
+            else -> return null
+        }
+        return if (declared == null || declared == channel) Preview.PRIVATE else null
+    }
+
+    fun retireEnrichedPreviews(account: String, sosTitle: String, sosBody: String): Boolean {
+        require(account.isNotEmpty() && account == owner &&
+            sosTitle.length in 1..500 && sosBody.length in 1..500)
+        if (localResetPending(context)) return false
+        val sosKeys = mutableSetOf<String>()
+        for (shown in manager.activeNotifications) {
+            when (enrichedPreview(shown, account)) {
+                Preview.PRIVATE -> manager.cancel(shown.tag, shown.id)
+                Preview.SOS -> {
+                    val source = shown.notification
+                    val extras = android.os.Bundle().apply {
+                        putString("nonet_owner", account)
+                        putBoolean(GENERIC_PREVIEW, true)
+                    }
+                    val replacement = NotificationCompat.Builder(context, SOS_CHANNEL)
+                        .setSmallIcon(R.drawable.ic_discovery)
+                        .setContentTitle(sosTitle).setContentText(sosBody)
+                        .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                        .setSilent(true).setOnlyAlertOnce(true)
+                        .setAutoCancel(true).setContentIntent(source.contentIntent)
+                        .setWhen(source.`when`).setShowWhen(source.`when` > 0)
+                        .addExtras(extras)
+                    shown.tag?.let { tag ->
+                        replacement.extend(NotificationCompat.WearableExtender().setDismissalId(tag))
+                    }
+                    if (Build.VERSION.SDK_INT >= 26 && source.timeoutAfter > 0) {
+                        val elapsed = (System.currentTimeMillis() - shown.postTime).coerceAtLeast(0L)
+                        replacement.setTimeoutAfter((source.timeoutAfter - elapsed).coerceAtLeast(1L))
+                    }
+                    manager.notify(shown.tag, shown.id, replacement.build())
+                    sosKeys.add(shown.key)
+                }
+                null -> Unit
+            }
+        }
+        // NotificationManager posts/cancels on its own thread. The current
+        // notification worker owns the confirmation and never submits again.
+        val deadline = SystemClock.uptimeMillis() + 1000L
+        do {
+            if (account != owner || localResetPending(context)) return false
+            val shown = manager.activeNotifications
+            if (shown.none { enrichedPreview(it, account) != null } &&
+                sosKeys.all { key -> shown.any {
+                    it.key == key && it.notification.extras.getBoolean(GENERIC_PREVIEW)
+                } }) {
+                return true
+            }
+            if (SystemClock.uptimeMillis() >= deadline) return false
+            SystemClock.sleep(25L)
+        } while (true)
+    }
+
+
     /** Update only the exact token still shown, never a newer message's card.
      * This is acknowledgement of local storage, never a delivery/read receipt.
      */
     private fun feedback(entry: NotificationActionInbox.Entry, text: String, finish: Boolean) {
+        if (entry.context.optString("scope") != "journey" && appScreenLockEnabled(context)) return
         val shown = manager.activeNotifications.firstOrNull {
             it.id == entry.notificationId && it.tag == entry.notificationTag &&
                 it.notification.extras.getString(TOKEN) == entry.token
@@ -191,7 +287,7 @@ internal class PhoneNotifications(private val context: Context) {
         val entry = NotificationActionInbox(context).use { inbox ->
             val value = inbox.entry(token) ?: return
             if (value.state != 1) return
-            inbox.complete(token)
+            if (!inbox.complete(token)) return
             value
         }
         feedback(entry, text, true)
@@ -250,24 +346,29 @@ internal class PhoneNotifications(private val context: Context) {
     }
 
     fun reset() {
-        NotificationActionInbox(context).use { it.clearAll() }
+        NotificationActionInbox.erase(context)
+        check(ownerPreferences.edit().clear().commit() && ownerPreferences.all.isEmpty())
         manager.cancelAll()
     }
 
     fun accept(intent: Intent) {
-        if (intent.action != ACTION) return
+        if (intent.action != ACTION || localResetPending(context)) return
         val uri = intent.data ?: return
         if (uri.scheme != "nonetchat" || uri.authority != "notification-action" || uri.pathSegments.size != 2) return
         val token = uri.pathSegments[0]
         val kind = uri.pathSegments[1]
         val input = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(INPUT)?.toString()?.trim() ?: ""
         val entry = NotificationActionInbox(context).use { inbox ->
-            if (inbox.entry(token)?.context?.optString("owner") != owner) return
+            val offer = inbox.entry(token) ?: return
+            if (offer.context.optString("owner") != owner) return
+            if (offer.context.optString("scope") != "journey" &&
+                (appScreenLockEnabled(context) || profileMigrationBlocksCommunication(context))) return
             if (!inbox.accept(token, kind, input)) return
             inbox.entry(token)
         } ?: return
         feedback(entry, entry.labels.getString("pending"), false)
         main.post {
+            if (localResetPending(context)) return@post
             val settings = DiscoverySettings(context)
             try {
                 when (NotificationActionPolicy.wake(settings.eligible, DiscoveryRuntime.owners.ui, settings.canWake())) {
@@ -281,12 +382,12 @@ internal class PhoneNotifications(private val context: Context) {
                     signal()
                 }
                 NotificationActionPolicy.Wake.OPEN_APP -> {
-                    feedback(entry, entry.labels.getString("failure"), false)
+                    enqueue { feedback(entry, entry.labels.getString("failure"), false) }
                 }
                 }
             } catch (_: Exception) {
                 settings.scheduleWake(force = true)
-                feedback(entry, entry.labels.getString("failure"), false)
+                enqueue { feedback(entry, entry.labels.getString("failure"), false) }
             }
         }
     }
@@ -295,6 +396,9 @@ internal class PhoneNotifications(private val context: Context) {
         const val ACTION = "fr.pmietlicki.nonetchat.NOTIFICATION_ACTION"
         private const val INPUT = "nonet_reply"
         private const val TOKEN = "nonet_action_token"
+        private const val GENERIC_PREVIEW = "nonet_generic_preview"
+        private const val SOS_CHANNEL = "sos_received_channel_id"
+        private val GROUP_IDS = 1000..(1000 + 0x3fffffff)
         private val main = Handler(Looper.getMainLooper())
         private val executor = Executors.newSingleThreadExecutor { work ->
             Thread(work, "nonet-notification-actions").apply { isDaemon = true }

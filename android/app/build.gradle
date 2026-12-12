@@ -5,6 +5,13 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
+// Flutter passes the Dart entry point as -Ptarget for a flavored build.
+// Keep the existing phone task names and release artifact paths.
+def sourceRoot = rootProject.projectDir.parentFile
+def dartTarget = new File((project.findProperty('target') ?: 'lib/main.dart').toString())
+def resolvedDartTarget = dartTarget.isAbsolute() ? dartTarget : new File(sourceRoot, dartTarget.path)
+def wearBuild = resolvedDartTarget.canonicalFile == new File(sourceRoot, 'lib/main_watch.dart').canonicalFile
+
 android {
     namespace = "fr.pmietlicki.nonetchat"
     compileSdk = 36
@@ -16,6 +23,8 @@ android {
             version = '3.22.1'
         }
     }
+
+    sourceSets.main.jniLibs.srcDir(rootProject.file('../build/nonetchat_translation/android'))
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -36,10 +45,28 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        externalNativeBuild {
+            cmake {
+                arguments "-DNONET_WEAR_BUILD=${wearBuild ? 'ON' : 'OFF'}"
+            }
+        }
+    }
+
+    if (wearBuild) {
+        flavorDimensions += 'formFactor'
+        productFlavors {
+            wear {
+                dimension = 'formFactor'
+                minSdk = 31
+            }
+        }
     }
 
     buildTypes {
         release {
+            ndk {
+                debugSymbolLevel 'SYMBOL_TABLE'
+            }
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
@@ -51,6 +78,7 @@ flutter {
 }
 
 dependencies {
+    if (wearBuild) wearImplementation 'androidx.health:health-services-client:1.1.0'
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
     implementation 'androidx.work:work-runtime-ktx:2.11.2'
     // Public UWB API; this exact version is already resolved by Nearby Connections.

@@ -14,6 +14,7 @@ def expected = [
     'UniversalBlePlugin.kt': '11886bc8ef2158362334c6acc728d2a2812a099eb740fe3b561abeecf9503c5f',
     'UniversalBlePeripheralPlugin.kt': 'b4ebaa861187ee7153e1f44a9db69bb6ebf2bbdda7570d5f784517d81d6e69b0',
     'UniversalBle.g.kt': '8c2f831aa0256d6c6fbc346f5c88595ac03c9861dea59b104e044678ee84d41e',
+    'SafeScanner.kt': '3442bcacdd60be53d1e5c263312644d875d2d2d1903bdcecee8c93af858a78a0',
 ]
 def texts = [:]
 expected.each { name, digest ->
@@ -59,9 +60,9 @@ peripheral = replaceOnce(peripheral,
 def central = replaceOnce(texts['UniversalBlePlugin.kt'],
     '            if (intent.action == BluetoothAdapter.ACTION_STATE_CHANGED) {',
     '''            if (intent.action == BluetoothAdapter.ACTION_STATE_CHANGED) {
-                peripheralPlugin.onAdapterStateChanged(
-                    intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)
-                )''')
+                val state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)
+                peripheralPlugin.onAdapterStateChanged(state)
+                safeScanner.onAdapterStateChanged(state)''')
 
 def closingBrace = { String text, int opening ->
     int depth = 1
@@ -82,10 +83,112 @@ def replaceMethod = { String text, String anchor, String replacement ->
     int endAt = closingBrace(text, text.indexOf('{', at))
     text.substring(0, at) + replacement + text.substring(endAt + 1)
 }
+// A disabled classic radio can still have a BLE scanner. Retire the existing
+// callback and queued restart through SafeScanner instead of rejecting early.
+central = replaceMethod(central, '    override fun stopScan() {', '''    override fun stopScan() {
+        safeScanner.stopScan(scanCallback)
+    }''')
+def scanner = replaceOnce(texts['SafeScanner.kt'], 'import android.bluetooth.BluetoothManager',
+    'import android.bluetooth.BluetoothAdapter\nimport android.bluetooth.BluetoothManager')
+scanner = replaceOnce(scanner, '    private var isScanning = false',
+    '    private var isScanning = false\n    private var adapterReportedOff = false')
+scanner = replaceOnce(scanner,
+    '                bluetoothManager.adapter.bluetoothLeScanner?.startScan(filters, settings, callback)',
+    '''                bluetoothManager.adapter.bluetoothLeScanner?.let { scanner ->
+                    adapterReportedOff = false
+                    scanner.startScan(filters, settings, callback)
+                }''')
+scanner = replaceMethod(scanner, '    fun stopScan(callback: ScanCallback) {',
+    new File(compat, 'StopScan.kt.inc').getText('UTF-8').stripTrailing())
+// Central events keep the original physical identity through the Handler.
+central = replaceOnce(central, '    private val gattCloseTimeoutMs = 1500L',
+    '    private val gattCloseTimeoutMs = 1500L\n' + new File(compat, 'CentralLifetime.kt.inc').getText('UTF-8'))
+central = replaceOnce(central,
+    '    private val discoverServicesFutureList = mutableListOf<DiscoverServicesFuture>()\n', '')
+central = replaceMethod(central, '''    override fun discoverServices(
+        deviceId: String,
+        withDescriptors: Boolean,
+        platformConfig: DiscoverServicesPlatformConfig?,
+        callback: (Result<List<UniversalBleService>>) -> Unit,
+    ) {''', '')
+central = replaceMethod(central,
+    '    override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {',
+    new File(compat, 'CentralDiscovery.kt.inc').getText('UTF-8'))
+central = replaceOnce(central, '''            if (gatt.discoverServices()) {
+                discoverServicesFutureList.add(
+                    DiscoverServicesFuture(
+                        device.address,
+                        false
+                    ) { uuids: Result<List<UniversalBleService>> ->
+                        if (uuids.isSuccess) {
+                            updateCallback(uuids.getOrNull()?.map { it.uuid })
+                        } else {
+                            updateCallback(null)
+                        }
+                    }
+                )
+                return
+            }''', '''            if (startCentralDiscovery(gatt, false, null, false) { result ->
+                    updateCallback(result.getOrNull()?.map { it.uuid })
+                }) return''')
+central = replaceOnce(central, '''        discoverServicesFutureList.removeAll {
+            if (it.deviceId == deviceId) {
+                it.result(Result.failure(deviceDisconnectedError))
+                true
+            } else {
+                false
+            }
+        }''', '        gatt?.let(::retireCentralDiscovery)')
+central = replaceOnce(central,
+    '        if (closeGattOnDetach) gattRegistry.snapshot().forEach(::cleanConnection)',
+    '        if (closeGattOnDetach) gattRegistry.snapshot().forEach(::cleanConnection)\n        retireCentralDiscoveries()')
+[
+    '    private fun cleanConnection(gatt: BluetoothGatt) {': 'CentralCleanConnection.kt.inc',
+    '    override fun onConnectionStateChange(\n        gatt: BluetoothGatt,\n        status: Int,\n        newState: Int,\n    ) {': 'CentralConnectionState.kt.inc',
+    '    override fun onCharacteristicChanged(\n        gatt: BluetoothGatt,\n        characteristic: BluetoothGattCharacteristic,\n        value: ByteArray,\n    ) {': 'CentralNotification.kt.inc',
+].each { anchor, file ->
+    central = replaceMethod(central, anchor, new File(compat, file).getText('UTF-8'))
+}
+central = replaceOnce(central,
+    '        platformConfig?.android?.closeGattOnDetach?.let { closeGattOnDetach = it }',
+    '''        platformConfig?.android?.closeGattOnDetach?.let { closeGattOnDetach = it }
+        gattRegistry.find(deviceId)?.let { original ->
+            if (!centralCurrent(original)) {
+                throw createFlutterError(UniversalBleErrorCode.CONNECTION_IN_PROGRESS,
+                    "Original GATT cleanup pending")
+            }
+        }''')
+// ScanResult.isConnectable exists only from API26; preserve unknown below it.
+central = replaceOnce(central,
+    '                        connectable = result.isConnectable',
+    '                        connectable = if (Build.VERSION.SDK_INT >= 26) result.isConnectable else null')
+central = replaceOnce(central,
+    '        UniversalBlePeripheralChannel.setUp(flutterPluginBinding.binaryMessenger, peripheralPlugin)',
+    '        peripheralPlugin.centralClose = ::closeCentral\n        UniversalBlePeripheralChannel.setUp(flutterPluginBinding.binaryMessenger, peripheralPlugin)')
+central = replaceOnce(central,
+    '                mainThreadHandler?.post {\n                    callbackChannel?.onConnectionChanged(deviceId, true, null, null, null) {}',
+    '                if (!centralCurrent(it)) return\n                mainThreadHandler?.post {\n                    if (!centralCurrent(it)) return@post\n                    callbackChannel?.onConnectionChanged(deviceId, true, null, null, null) {}')
+central = replaceOnce(central,
+    '                callbackChannel?.onConnectionChanged(deviceId, false, null, null, null) {}',
+    '                if (gattRegistry.isKnown(deviceId)) return@post\n                callbackChannel?.onConnectionChanged(deviceId, false, null, null, null) {}')
 peripheral = replaceMethod(peripheral, '    fun dispose() {',
     new File(compat, 'RadioLifetime.kt.inc').getText('UTF-8') +
     '''
-    fun dispose() { resetPeripheralRadio() }''')
+    fun dispose() {
+        bitchatAdvertising.dispose()
+        resetPeripheralRadio()
+    }''')
+peripheral = replaceOnce(peripheral,
+    '    override fun stopAdvertising() {',
+    '    override fun stopAdvertising() {\n        bitchatAdvertising.retireRadio()')
+peripheral = replaceOnce(peripheral,
+    '''        override fun onStartFailure(errorCode: Int) {
+            super.onStartFailure(errorCode)
+            handler.post {''',
+    '''        override fun onStartFailure(errorCode: Int) {
+            super.onStartFailure(errorCode)
+            handler.post {
+                bitchatAdvertising.retireRadio()''')
 peripheral = replaceOnce(peripheral,
     'bluetoothManager.openGattServer(applicationContext, gattServerCallback)',
     'bluetoothManager.openGattServer(applicationContext, createGattServerCallback(radioEpoch.advance()))')
@@ -123,6 +226,17 @@ callbacks = callbacks.replace('handler.post {',
                 if (!radioEpoch.isCurrent(epoch)) return@post
 ''')
 callbacks = callbacks.replace('gattServer?.sendResponse(', 'currentGattServer(epoch)?.sendResponse(')
+// Capture client disconnection before the ordinary radio guards or SDK map
+// removal. Its original cleanup acknowledgement survives retirement/replacement.
+callbacks = replaceMethod(callbacks,
+    '        override fun onConnectionStateChange(device: BluetoothDevice, status: Int, newState: Int) {',
+    new File(compat, 'PeripheralConnectionState.kt.inc').getText('UTF-8'))
+// A retired foreign acquisition still owes its original cleanup observation.
+// Claim/post that exact object before the eight unchanged principal guards.
+callbacks = replaceOnce(callbacks,
+    '        override fun onServiceAdded(status: Int, service: BluetoothGattService) {',
+    '''        override fun onServiceAdded(status: Int, service: BluetoothGattService) {
+            if (bitchatAdvertising.queueServiceAdded(service, status)) return''')
 peripheral = peripheral.substring(0, callbackAt) + callbacks + peripheral.substring(callbackEnd + 1)
 // These helpers also post events outside the callback object. Capture the
 // current server while the originating callback still owns the monitor.
@@ -138,6 +252,13 @@ peripheral = peripheral.substring(0, callbackAt) + callbacks + peripheral.substr
         '''handler.post {
             if (!radioEpoch.isCurrent(epoch)) return@post
 ''')
+    if (anchor.contains('onConnectionUpdate')) {
+        body = body.replace('if (!radioEpoch.isCurrent(epoch)) return@post',
+            '''if (!radioEpoch.isCurrent(epoch)) return@post
+            val currentClient = synchronized(bluetoothDevicesMap) { bluetoothDevicesMap[device.address] }
+            if (newState == BluetoothProfile.STATE_CONNECTED && currentClient !== device ||
+                newState != BluetoothProfile.STATE_CONNECTED && currentClient != null && currentClient !== device) return@post''')
+    }
     peripheral = peripheral.substring(0, openAt + 1) + body + peripheral.substring(endAt)
 }
 
@@ -184,6 +305,48 @@ def targetSource = new File(destination, 'src/main/kotlin/com/navideck/universal
 writeChanged(new File(targetSource, 'UniversalBlePlugin.kt'), central)
 writeChanged(new File(targetSource, 'UniversalBlePeripheralPlugin.kt'), peripheral)
 writeChanged(new File(targetSource, 'UniversalBle.g.kt'), pigeon)
+writeChanged(new File(targetSource, 'SafeScanner.kt'), scanner)
 writeChanged(new File(targetSource, 'NotificationGate.kt'), new File(compat, 'NotificationGate.kt').getText('UTF-8'))
 writeChanged(new File(targetSource, 'PeripheralRadioEpoch.kt'), new File(compat, 'PeripheralRadioEpoch.kt').getText('UTF-8'))
+writeChanged(new File(targetSource, 'OwnedAdvertisingSet.kt'), new File(compat, 'OwnedAdvertisingSet.kt').getText('UTF-8'))
+writeChanged(new File(targetSource, 'OwnedGattService.kt'), new File(compat, 'OwnedGattService.kt').getText('UTF-8'))
+writeChanged(new File(targetSource, 'BitchatGattService.kt'), new File(compat, 'BitchatGattService.kt').getText('UTF-8'))
+writeChanged(new File(targetSource, 'BitchatAdvertisingHost.kt'), new File(compat, 'BitchatAdvertisingHost.kt').getText('UTF-8'))
+// Keep the upstream test assertions, with the registered original that our
+// close lifetime now preserves. Its old fixture manually removed that owner.
+def disconnectFixture = new File(original, 'src/test/kotlin/com/navideck/universal_ble/DisconnectCloseTest.kt')
+def disconnectFixtureText = disconnectFixture.getText('UTF-8').replace('\r\n', '\n')
+if (MessageDigest.getInstance('SHA-256').digest(disconnectFixtureText.getBytes('UTF-8')).encodeHex().toString() != 'c1070f684f908b318e684050daccff739760d03ed0738ae0377a3fdf43721f28') {
+    throw new GradleException('Review universal_ble original disconnect fixture')
+}
+def registeredDisconnectFixture = replaceOnce(disconnectFixtureText,
+    '        closingGatts(plugin).add(gatt)',
+    '        plugin.gattRegistry().put(gatt)\n        closingGatts(plugin).add(gatt)')
+writeChanged(new File(destination, 'src/test/kotlin/com/navideck/universal_ble/DisconnectCloseTest.kt'), registeredDisconnectFixture)
+writeChanged(new File(destination, 'src/test/kotlin/com/navideck/universal_ble/CentralDiscoveryTest.kt'),
+    new File(compat, 'CentralDiscoveryTest.kt').getText('UTF-8'))
+writeChanged(new File(destination, 'src/test/kotlin/com/navideck/universal_ble/ScanStopTest.kt'),
+    new File(compat, 'ScanStopTest.kt').getText('UTF-8'))
+// The native project moved, so ../test/fixtures no longer names the SDK's
+// resource. Bundle its exact shared conformance bytes at the standard location.
+def scanFixture = new File(original.parentFile, 'test/fixtures/scan_filter_cases.tsv')
+if (MessageDigest.getInstance('SHA-256').digest(scanFixture.bytes).encodeHex().toString() != '8ccfb59a1c230f346bc5e85ae02f6fd294bc43539c6c2c6c69b50397def76ab5') {
+    throw new GradleException('Review universal_ble shared scan conformance fixture')
+}
+def scanTarget = new File(destination, 'src/test/resources/scan_filter_cases.tsv')
+scanTarget.parentFile.mkdirs()
+if (!scanTarget.exists() || !Arrays.equals(scanTarget.bytes, scanFixture.bytes)) {
+    Files.copy(scanFixture.toPath(), scanTarget.toPath(), StandardCopyOption.REPLACE_EXISTING)
+}
+// Standalone library Lint cannot see permissions in the app manifest. Declare
+// only these existing host permissions; the merged application set is unchanged.
+def bleManifest = new File(original, 'src/main/AndroidManifest.xml')
+if (MessageDigest.getInstance('SHA-256').digest(bleManifest.bytes).encodeHex().toString() != 'aae08c2182fcf99fd5befb6a22612a67c5efd7a2659065ff444c52233a37bd30') {
+    throw new GradleException('Review universal_ble original Android manifest')
+}
+def bleManifestText = bleManifest.getText('UTF-8')
+bleManifestText = replaceOnce(bleManifestText, '</manifest>',
+    '<uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />\n' +
+    '<uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />\n</manifest>')
+writeChanged(new File(destination, 'src/main/AndroidManifest.xml'), bleManifestText)
 ble.projectDir = destination

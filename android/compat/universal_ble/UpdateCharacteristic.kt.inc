@@ -6,9 +6,12 @@
     ) {
         try {
             val server = requireGattServer()
-            val characteristic = characteristicId.findGattCharacteristic()
+            val principal = characteristicId.findGattCharacteristic()
+            val foreign = if (principal == null)
+                bitchatAdvertising.notification(server, characteristicId, deviceId) else null
+            val characteristic = principal ?: foreign?.characteristic
                 ?: throw IllegalStateException("Characteristic not found")
-            val targets = synchronized(bluetoothDevicesMap) {
+            val targets = if (foreign != null) listOf(foreign.device) else synchronized(bluetoothDevicesMap) {
                 if (deviceId != null) {
                     listOf(bluetoothDevicesMap[deviceId]
                         ?: bluetoothDevicesMap[deviceId.uppercase()]
@@ -21,6 +24,7 @@
             val indicate = (characteristic.properties and BluetoothGattCharacteristic.PROPERTY_INDICATE) != 0
             var deadline: Runnable? = null
             val token = notificationGate.begin(targets, value, { device, bytes ->
+                check(foreign == null || foreign.current()) { "Characteristic not found" }
                 if (Build.VERSION.SDK_INT >= 33) {
                     server.notifyCharacteristicChanged(device, characteristic, indicate, bytes) == android.bluetooth.BluetoothStatusCodes.SUCCESS
                 } else {
@@ -38,6 +42,7 @@
                 val timeout = Runnable {
                     notificationGate.expire(token)?.let { device ->
                         // Abandon only the stalled client, preserving other neighbours.
+                        if (foreign != null && !foreign.current()) return@let
                         synchronized(bluetoothDevicesMap) { bluetoothDevicesMap.remove(device.address) }
                         kotlin.runCatching { server.cancelConnection(device) }
                         onConnectionUpdate(device, BluetoothGatt.GATT_FAILURE, BluetoothProfile.STATE_DISCONNECTED)

@@ -25,10 +25,37 @@ import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
 import org.json.JSONObject
 import java.security.MessageDigest
+import java.io.File
+import android.system.ErrnoException
+import android.system.Os
+import android.system.OsConstants
+
+internal fun localPathAbsent(path: File): Boolean = try {
+    Os.lstat(path.path)
+    false
+} catch (error: ErrnoException) {
+    if (error.errno != OsConstants.ENOENT) throw error
+    true
+}
+
+internal fun localResetPending(context: Context): Boolean = try {
+    // path_provider_android 2.3.1 resolves support through Context.filesDir.
+    !localPathAbsent(File(context.filesDir, ".NoNetChatResetPending"))
+} catch (_: Exception) {
+    true
+}
+
+internal fun profileMigrationBlocksCommunication(context: Context): Boolean = try {
+    !localPathAbsent(File(context.filesDir, ".NoNetChatProfileMoved")) ||
+        !localPathAbsent(File(context.filesDir, ".NoNetChatProfileReceiving"))
+} catch (_: Exception) {
+    true
+}
 
 internal class DiscoverySettings(private val context: Context) {
     private val prefs = context.getSharedPreferences("nonet_discovery", Context.MODE_PRIVATE)
-    val eligible get() = prefs.getBoolean("eligible", false)
+    val eligible get() = prefs.getBoolean("eligible", false) &&
+        !localResetPending(context) && !profileMigrationBlocksCommunication(context)
     val enabled get() = eligible && prefs.getBoolean("enabled", false)
     val allowed get() = !prefs.getBoolean("optedOut", false)
     val relayEnabled get() = prefs.getBoolean("relayEnabled", false)

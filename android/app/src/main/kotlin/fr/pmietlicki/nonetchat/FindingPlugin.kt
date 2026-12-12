@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -56,6 +57,7 @@ class FindingPlugin : FlutterPlugin, ActivityAware {
     private var permissionActivity: ActivityPluginBinding? = null
     private var policyReceiver: BroadcastReceiver? = null
     private var policyObserved = false
+    private lateinit var beacon: FindingBeaconNotice
     private val handler = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val readback = LocalNotificationReadback(
@@ -132,6 +134,10 @@ class FindingPlugin : FlutterPlugin, ActivityAware {
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         context = binding.applicationContext
+        beacon = FindingBeaconNotice(context, handler, ::ready,
+            retain = { check(DiscoveryRuntime.owners.findingStarted(this)) },
+            release = ::releaseRetentionIfUnused,
+            changed = { fields -> channel?.invokeMethod("beaconEnded", fields) })
         feedback = FindingFeedbackHost(context, scope,
             retain = { check(DiscoveryRuntime.owners.findingStarted(this)) },
             release = { releaseRetentionIfUnused() },
@@ -290,6 +296,28 @@ class FindingPlugin : FlutterPlugin, ActivityAware {
                 uwb.checkPolicy()
                 result.success(state(host!!, "observed"))
             }
+            "beaconClock" -> {
+                val binding = hostBinding(call)
+                check(bound === this && host == binding)
+                val boot = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)
+                check(boot >= 0)
+                result.success(echo(binding, "observed") + mapOf(
+                    "boot" to boot, "elapsedMs" to SystemClock.elapsedRealtime(),
+                ))
+            }
+            "prepareBeacon", "closeBeacon" -> {
+                val binding = hostBinding(call)
+                check(bound === this && host == binding)
+                val token = call.argument<String>("token") ?: ""
+                require(nonce.matches(token))
+                val owned = binding + mapOf("token" to token)
+                if (call.method == "prepareBeacon") {
+                    val title = call.argument<String>("title") ?: ""
+                    val body = call.argument<String>("body") ?: ""
+                    require(title.length in 1..500 && body.length in 1..500)
+                    beacon.prepare(owned, title, body, result)
+                } else beacon.close(owned, result)
+            }
             "retryRevocations", "ackRevocation" -> {
                 val binding = hostBinding(call)
                 check(bound === this && host == binding && !journalDrained)
@@ -374,7 +402,8 @@ class FindingPlugin : FlutterPlugin, ActivityAware {
             "release" -> {
                 val requested = hostBinding(call)
                 check((host == null || host == requested) && ring == null && searches.isEmpty() &&
-                    !feedback.owned && !navigation.owned && !uwb.owned && !precise.held && !uwbPermission.owned)
+                    !feedback.owned && !navigation.owned && !uwb.owned && !precise.held &&
+                    !uwbPermission.owned && !beacon.held)
                 uwb.setEnabled(false)
                 scope.launch {
                     try {
@@ -567,7 +596,7 @@ class FindingPlugin : FlutterPlugin, ActivityAware {
     }
     private fun releaseRetentionIfUnused() {
         if (ring != null || searches.isNotEmpty() || feedback.owned || navigation.owned ||
-            uwb.owned || precise.held) return
+            uwb.owned || precise.held || beacon.held) return
         if (channel == null && !journalDrained) {
             val task = drainJournal()
             scope.launch {
@@ -775,6 +804,7 @@ class FindingPlugin : FlutterPlugin, ActivityAware {
         }
     }
     private fun stopTargetForPolicy() {
+        if (::beacon.isInitialized) beacon.checkPolicy()
         if (::uwb.isInitialized) uwb.retireTargets()
         ring?.takeIf { it.current.get() }?.let { requestStop(it, "ended") }
         searches.values.toList().filter { it.current.get() }.forEach { requestSearchStop(it, "searchEnded") }
@@ -789,6 +819,7 @@ class FindingPlugin : FlutterPlugin, ActivityAware {
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         permissionActivity = null
         stopForPolicy()
+        beacon.close(null)
         feedback.detach()
         navigation.detach()
         uwb.detach()
@@ -818,5 +849,7 @@ class FindingPlugin : FlutterPlugin, ActivityAware {
 }
 
 class FindingActionReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) { FindingPlugin.dispatch(intent) }
+    override fun onReceive(context: Context, intent: Intent) {
+        if (!localResetPending(context)) FindingPlugin.dispatch(intent)
+    }
 }

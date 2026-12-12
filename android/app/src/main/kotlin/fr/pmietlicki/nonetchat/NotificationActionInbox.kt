@@ -15,7 +15,7 @@ import java.security.SecureRandom
 internal class NotificationActionInbox(context: Context) :
     // SQLiteOpenHelper implements AutoCloseable only since Android 10 (API 29).
     // Supply Closeable ourselves so Kotlin use() is valid on API 23–28 too.
-    SQLiteOpenHelper(context.applicationContext, "nonet_notification_actions.db", null, 1), java.io.Closeable {
+    SQLiteOpenHelper(context.applicationContext, DATABASE, null, 1), java.io.Closeable {
     private val appContext = context.applicationContext
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE actions (token TEXT PRIMARY KEY, notificationId INTEGER NOT NULL, notificationTag TEXT NOT NULL, " +
@@ -119,12 +119,27 @@ internal class NotificationActionInbox(context: Context) :
         }
     }
 
-    fun complete(token: String) {
+    fun complete(token: String): Boolean {
         require(NotificationActionPolicy.tokenPattern.matches(token))
+        val db = writableDatabase
         val values = ContentValues().apply {
             put("state", 2); putNull("kind"); putNull("input")
         }
-        writableDatabase.update("actions", values, "token = ? AND state = 1", arrayOf(token))
+        db.beginTransaction()
+        try {
+            val updated = db.update("actions", values, "token = ? AND state = 1", arrayOf(token))
+            // Confirmation uses the same transaction. A retired or already
+            // completed action provides no authority to replace its card.
+            if (updated == 0) return false
+            db.query("actions", arrayOf("state", "input", "kind"), "token = ?", arrayOf(token),
+                null, null, null).use { cursor ->
+                check(cursor.moveToFirst() && cursor.getInt(0) == 2 && cursor.isNull(1) && cursor.isNull(2)) {
+                    "Completed notification input was not cleared"
+                }
+            }
+            db.setTransactionSuccessful()
+            return true
+        } finally { db.endTransaction() }
     }
 
     fun purge(owner: String, scope: String?, target: String?, reference: String?): Set<String> {
@@ -141,5 +156,15 @@ internal class NotificationActionInbox(context: Context) :
         writableDatabase.delete("actions", selection, args.toTypedArray())
         return tokens
     }
-    fun clearAll() { writableDatabase.delete("actions", null, null) }
+    companion object {
+        private const val DATABASE = "nonet_notification_actions.db"
+
+        fun erase(context: Context) {
+            val path = context.getDatabasePath(DATABASE)
+            context.deleteDatabase(DATABASE)
+            for (suffix in listOf("", "-journal", "-wal", "-shm")) {
+                check(localPathAbsent(java.io.File(path.path + suffix))) { "Notification database remains" }
+            }
+        }
+    }
 }

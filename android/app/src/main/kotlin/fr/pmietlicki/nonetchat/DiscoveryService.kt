@@ -12,6 +12,7 @@ import android.content.BroadcastReceiver
 import androidx.core.content.ContextCompat
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Bundle
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
@@ -25,6 +26,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** Keeps the shared engine alive; never starts a competing isolate or router. */
 class DiscoveryService : Service() {
     private var findingOwner: Any? = null
+    private var beaconNotice: DiscoveryBeaconNotice? = null
     private var powerReceiver: BroadcastReceiver? = null
     private var notificationState: List<String>? = null
     private fun notificationState(settings: DiscoverySettings) = listOf(
@@ -34,7 +36,8 @@ class DiscoveryService : Service() {
         settings.text(if (settings.relayEnabled) "relayStopLabel" else "stopLabel", "NoNetChat"))
     private fun syncRelay() {
         val settings = DiscoverySettings(this)
-        val active = settings.relayEnabled && settings.enabled && !settings.userStopped() && settings.externallyPowered() == true
+        val active = beaconNotice == null && settings.relayEnabled && settings.enabled &&
+            !settings.userStopped() && settings.externallyPowered() == true
         // Bluetooth/socket callbacks already use the platform's kernel wake
         // locks. Measure this powered foreground relay without a permanent
         // manual partial lock (Android identify-wls / Android vitals).
@@ -67,6 +70,7 @@ class DiscoveryService : Service() {
             syncRelay()
         }
         if (intent?.action == STOP) {
+            if (beaconNotice != null) return START_STICKY
             settings.setAllowed(false)
             DiscoveryRuntime.backgroundDisabled(settings.relayStopRevision)
             stopSelf()
@@ -95,6 +99,35 @@ class DiscoveryService : Service() {
     }
     companion object {
         private var active: DiscoveryService? = null
+        internal fun visibleBeaconNotice(): DiscoveryBeaconNotice? =
+            active?.beaconNotice?.takeIf { it.wanted }
+
+        internal fun publishBeaconNotice(notice: DiscoveryBeaconNotice) {
+            val service = active ?: error("Discovery foreground is absent")
+            check(DiscoveryRuntime.owners.service && notice.wanted)
+            check((service.beaconNotice == null || service.beaconNotice === notice) &&
+                (notice.original == null || notice.original === service))
+            notice.original = service
+            service.beaconNotice = notice
+            service.republish()
+            service.syncRelay()
+        }
+
+        internal fun withdrawBeaconNotice(notice: DiscoveryBeaconNotice) {
+            notice.wanted = false
+            val service = notice.original ?: return
+            if (active === service && service.beaconNotice === notice) service.republish()
+        }
+
+        internal fun releaseBeaconNotice(notice: DiscoveryBeaconNotice) {
+            val service = notice.original ?: return
+            if (service.beaconNotice === notice) {
+                service.beaconNotice = null
+                if (active === service) service.syncRelay()
+            }
+            notice.original = null
+        }
+
         internal fun findingAvailable(): Boolean = active != null && DiscoveryRuntime.owners.service
         internal fun findingPlayback(owner: Any, on: Boolean) {
             val service = active
@@ -117,24 +150,42 @@ class DiscoveryService : Service() {
         const val STOP_RELAY = "fr.pmietlicki.nonetchat.STOP_RELAY"
         const val STOP = "fr.pmietlicki.nonetchat.STOP_DISCOVERY"
     }
+
+    private fun republish() {
+        (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+            .notify(ID, discoveryNotification(this))
+    }
 }
+
+internal class DiscoveryBeaconNotice(val token: String, val title: String, val body: String) {
+    var original: DiscoveryService? = null
+    var wanted = true
+}
+
+internal const val BEACON_NOTICE_TOKEN = "nonetBeaconNotice"
 
 internal fun discoveryNotification(context: Context): Notification {
     val settings = DiscoverySettings(context)
-    val title = settings.text("serviceTitle", "NoNetChat")
-    val body = settings.text(if (settings.relayEnabled) "relayBody" else "serviceBody", "NoNetChat")
+    val beacon = DiscoveryService.visibleBeaconNotice()
+    val title = beacon?.title ?: settings.text("serviceTitle", "NoNetChat")
+    val body = beacon?.body ?: settings.text(if (settings.relayEnabled) "relayBody" else "serviceBody", "NoNetChat")
     val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(
         NotificationChannel(DiscoveryService.CHANNEL, title, NotificationManager.IMPORTANCE_LOW))
     val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     val stop = PendingIntent.getService(context, 1, Intent(context, DiscoveryService::class.java)
         .setAction(if (settings.relayEnabled) DiscoveryService.STOP_RELAY else DiscoveryService.STOP), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-    return NotificationCompat.Builder(context, DiscoveryService.CHANNEL)
+    val builder = NotificationCompat.Builder(context, DiscoveryService.CHANNEL)
         .setLocalOnly(true)
         .setSmallIcon(R.drawable.ic_discovery).setContentTitle(title).setContentText(body)
         .setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)
         .setPriority(NotificationCompat.PRIORITY_LOW)
-        .addAction(0, settings.text(if (settings.relayEnabled) "relayStopLabel" else "stopLabel", "NoNetChat"), stop).build()
+    if (beacon != null) {
+        builder.addExtras(Bundle().apply { putString(BEACON_NOTICE_TOKEN, beacon.token) })
+    } else {
+        builder.addAction(0, settings.text(if (settings.relayEnabled) "relayStopLabel" else "stopLabel", "NoNetChat"), stop)
+    }
+    return builder.build()
 }
 
 /** A scan PendingIntent must not bypass Android 12+ foreground-service rules.

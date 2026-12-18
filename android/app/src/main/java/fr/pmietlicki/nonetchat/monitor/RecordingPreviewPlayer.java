@@ -7,6 +7,7 @@ import androidx.media3.common.C;
 import androidx.media3.common.Format;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
+import androidx.media3.common.PlaybackParameters;
 import androidx.media3.common.Player;
 import androidx.media3.common.VideoSize;
 import androidx.media3.common.util.UnstableApi;
@@ -25,10 +26,12 @@ public final class RecordingPreviewPlayer {
     public static final class State {
         public final boolean ready,playing,completed,failed,imageReady;
         public final long positionUs,durationUs,seekLimitUs;
+        public final int ratePercent;
         State(boolean ready,boolean playing,boolean completed,boolean failed,boolean imageReady,
-              long positionUs,long durationUs,long seekLimitUs) {
+              long positionUs,long durationUs,long seekLimitUs,int ratePercent) {
             this.ready=ready;this.playing=playing;this.completed=completed;this.failed=failed;this.imageReady=imageReady;
             this.positionUs=positionUs;this.durationUs=durationUs;this.seekLimitUs=seekLimitUs;
+            this.ratePercent=ratePercent;
         }
     }
     private final Context context;
@@ -49,7 +52,7 @@ public final class RecordingPreviewPlayer {
             throw new IllegalArgumentException("Missing original native preview");
         this.context=context;this.looper=looper;this.source=source;this.inspected=inspected;this.video=video;this.current=current;
         renderers=new RecordingPreviewRenderers(new DefaultRenderersFactory(context));
-        cached=new State(false,false,false,false,false,0,inspected.durationUs,0);
+        cached=new State(false,false,false,false,false,0,inspected.durationUs,0,100);
     }
     private void thread(){if(Looper.myLooper()!=looper)throw new IllegalStateException("Preview player requires its original looper");}
     private void permitted()throws IOException {
@@ -64,6 +67,7 @@ public final class RecordingPreviewPlayer {
             player.addListener(new Player.Listener(){
                 @Override public void onPlaybackStateChanged(int state){update();}
                 @Override public void onIsPlayingChanged(boolean playing){update();}
+                @Override public void onPlaybackParametersChanged(PlaybackParameters parameters){update();}
                 @Override public void onPositionDiscontinuity(Player.PositionInfo old,Player.PositionInfo next,int reason){update();}
                 @Override public void onVideoSizeChanged(VideoSize size){
                     if(video&&(size.width!=0||size.height!=0)&&(size.width!=inspected.width||size.height!=inspected.height)){fail();return;}update();
@@ -89,12 +93,13 @@ public final class RecordingPreviewPlayer {
     }
     private void update(){
         thread();
-        if(player==null||releaseAttempted){cached=new State(false,false,false,failed,false,0,inspected.durationUs,0);}
+        if(player==null||releaseAttempted){cached=new State(false,false,false,failed,false,0,inspected.durationUs,0,100);}
         else {
             int state=player.getPlaybackState();boolean ready=(state==Player.STATE_READY||state==Player.STATE_ENDED)&&formatsReady();
             long duration=player.getDuration(),limit=duration==C.TIME_UNSET||duration<=0?0:Math.min(inspected.durationUs,Math.multiplyExact(duration,1000));
             long position=Math.min(inspected.durationUs,Math.max(0,Math.multiplyExact(player.getCurrentPosition(),1000)));
-            cached=new State(ready&&!failed,player.isPlaying(),state==Player.STATE_ENDED,failed,imageReady,position,inspected.durationUs,limit);
+            cached=new State(ready&&!failed,player.isPlaying(),state==Player.STATE_ENDED,failed,imageReady,
+                position,inspected.durationUs,limit,Math.round(player.getPlaybackParameters().speed*100));
         }
         if(failed&&!failureQuiesced){
             failureQuiesced=true;source.retire();if(player!=null&&!releaseAttempted)player.pause();
@@ -114,6 +119,18 @@ public final class RecordingPreviewPlayer {
         // never round beyond either the actual player or inspected end.
         long target=Math.min(positionUs,cached.seekLimitUs)/1000;
         try{player.seekTo(target);update();}catch(RuntimeException error){failed=true;update();}
+        return answer;
+    }
+    public CompletableFuture<State> setRate(int percent)throws IOException {
+        permitted();
+        if(video||percent<50||percent>200||failed||!cached.ready||pendingControl!=null||
+                !player.isCommandAvailable(Player.COMMAND_SET_SPEED_AND_PITCH))
+            throw new IOException("Local preview rate unavailable");
+        player.setPlaybackSpeed(percent/100f);
+        if(Math.round(player.getPlaybackParameters().speed*100)!=percent)
+            throw new IOException("Original local preview rate was not confirmed");
+        CompletableFuture<State> answer=new CompletableFuture<>();pendingControl=answer;
+        update();
         return answer;
     }
     /** Flutter surface invalidation is a local platform action, never a resume.

@@ -26,10 +26,12 @@ typedef struct {
 nf_file *nf_new(const char *trusted_root, const char *account, const char *id,
                 const char *binding, int video, uint64_t budget, int borrowed,
                 nf_calls calls);
+nf_file *nf_new_memo(const char *trusted_root, const char *account, const char *id,
+                     const char *binding, uint64_t budget, int borrowed, nf_calls calls);
 /* Existing closed output only; the exact expected size comes from the local
  * inspection/catalogue, never from a peer. No read grants playback or validity. */
 nf_file *nf_new_reader(const char *trusted_root, const char *account, const char *id,
-                      const char *binding, int video, uint64_t budget,
+                      const char *binding, int video, int voice_memo, uint64_t budget,
                       uint64_t expected_bytes, int borrowed, nf_calls calls);
 ssize_t nf_read(nf_file *, uint64_t offset, void *, size_t);
 int nf_prepare(nf_file *, const char *requested_path);

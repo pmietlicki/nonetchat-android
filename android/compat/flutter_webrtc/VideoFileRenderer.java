@@ -73,6 +73,7 @@ class VideoFileRenderer implements VideoSink, SamplesReadyCallback {
     private final RecordingAdmission callbackAdmission = new RecordingAdmission();
     private final RecordingFrameOwner frameOwner = new RecordingFrameOwner();
     private final LongSupplier continuousClock;
+    private final int audioBitrate;
     private RecordingAvTimeline timeline;
     private final RecordingCaptureBudget videoBudget = RecordingCaptureBudget.video();
     private final RecordingCaptureBudget audioBudget = RecordingCaptureBudget.audio();
@@ -90,7 +91,12 @@ class VideoFileRenderer implements VideoSink, SamplesReadyCallback {
 
     VideoFileRenderer() { this(SystemClock::elapsedRealtimeNanos); }
     VideoFileRenderer(LongSupplier continuousClock) {
+        this(continuousClock, 64 * 1024);
+    }
+
+    VideoFileRenderer(LongSupplier continuousClock, int audioBitrate) {
         this.continuousClock = java.util.Objects.requireNonNull(continuousClock);
+        this.audioBitrate = audioBitrate;
     }
 
     private void activateHandoffs() {
@@ -887,7 +893,7 @@ class VideoFileRenderer implements VideoSink, SamplesReadyCallback {
             format.setString(MediaFormat.KEY_MIME, "audio/mp4a-latm");
             format.setInteger(MediaFormat.KEY_CHANNEL_COUNT, channels);
             format.setInteger(MediaFormat.KEY_SAMPLE_RATE, rate);
-            format.setInteger(MediaFormat.KEY_BIT_RATE, 64 * 1024);
+            format.setInteger(MediaFormat.KEY_BIT_RATE, audioBitrate);
             format.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC);
             audioEncoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
             audioEncoder.start();

@@ -14,10 +14,18 @@ class LocalMediaService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // stopSelfResult must cover notification intents already delivered to
+        // this instance. A newer intent still queued by the OS remains fenced.
+        if (session != null) ownStartId = startId
         val plugin = LocalMediaPlugin.bound
         val token = intent?.getStringExtra("token")
         if (intent?.action == STOP) {
             plugin?.requestStop(token)
+            if (session == null) stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        if (intent?.action == PAUSE_MEMO) {
+            plugin?.pauseMemoFromNotification(token)
             if (session == null) stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -26,13 +34,14 @@ class LocalMediaService : Service() {
         if (session != null) return START_NOT_STICKY
         val claim = plugin?.pending(token)
         if (intent?.action != START || plugin == null || claim == null) {
+            if (intent?.action == START) plugin?.memoPresentationUnavailable(token)
             stopSelf(startId)
             return START_NOT_STICKY
         }
         try {
             val notification = plugin.notification(claim, stopping = false)
             if (Build.VERSION.SDK_INT >= 29) {
-                val type = if (claim.role == LocalMediaOwnership.Role.MONITOR &&
+                val type = if (claim.role.usesMicrophone &&
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or
                         (if (claim.camera) ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA else 0)
@@ -85,8 +94,8 @@ class LocalMediaService : Service() {
 
     companion object {
         const val ID = 889
-        const val CHANNEL = "nonetchat_local_media_v1"
         const val START = "fr.pmietlicki.nonetchat.START_LOCAL_MEDIA"
         const val STOP = "fr.pmietlicki.nonetchat.STOP_LOCAL_MEDIA"
+        const val PAUSE_MEMO = "fr.pmietlicki.nonetchat.PAUSE_VOICE_MEMO"
     }
 }

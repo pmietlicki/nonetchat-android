@@ -188,6 +188,9 @@ public final class RecordingPreviewSession {
     public CompletableFuture<State> seek(long positionUs) throws Exception {
         originalPlatform();return player.seek(positionUs).thenApply(unused->state());
     }
+    public CompletableFuture<State> setRate(int percent) throws Exception {
+        originalPlatform();return player.setRate(percent).thenApply(unused->state());
+    }
     public void retire() {
         retired.set(true);startup.retire();
         if(phase.compareAndSet(0,4)||phase.compareAndSet(2,4))endStartup();

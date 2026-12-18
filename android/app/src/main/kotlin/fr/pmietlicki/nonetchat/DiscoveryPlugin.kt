@@ -61,6 +61,15 @@ class DiscoveryPlugin(private val onEligibilityRevoked: () -> Unit = {}) : Flutt
                                 null
                             }
                             "post" -> presenter.post(call.arguments as Map<*, *>)
+                            "dismissReadPreviews" -> {
+                                presenter.dismissReadPreviews(
+                                    call.argument<String>("owner") ?: "",
+                                    call.argument<String>("scope") ?: "",
+                                    call.argument<String>("target") ?: "",
+                                    call.argument<List<String>>("references") ?: emptyList(),
+                                )
+                                null
+                            }
                             "retireEnrichedPreviews" -> presenter.retireEnrichedPreviews(
                                 call.argument<String>("owner") ?: "",
                                 call.argument<String>("sosTitle") ?: "",
@@ -283,16 +292,7 @@ class DiscoveryPlugin(private val onEligibilityRevoked: () -> Unit = {}) : Flutt
                     return@setMethodCallHandler
                 }
                 executor.execute {
-                    val committed = try {
-                        // Match flutter_secure_storage 10.3.4's default data
-                        // preferences. commit waits for the plugin's apply.
-                        val config = com.it_nomads.fluttersecurestorage.FlutterSecureStorageConfig(emptyMap())
-                        val store = owner.getSharedPreferences(
-                            config.effectiveDataPrefsName, android.content.Context.MODE_PRIVATE)
-                        !localResetPending(owner) && store.edit().commit() && !localResetPending(owner)
-                    } catch (_: Exception) {
-                        false
-                    }
+                    val committed = confirmSecureStorageWrite(owner)
                     mainHandler.post {
                         if (committed && storageExecutor === executor) {
                             result.success(null)

@@ -9,6 +9,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -25,15 +26,20 @@ import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.BinaryMessenger
 import fr.pmietlicki.nonetchat.monitor.RecordingPurposeAuthority
+import fr.pmietlicki.nonetchat.monitor.RecordingOwnedFile
 import fr.pmietlicki.nonetchat.monitor.SelectedRecordingProgram
+import fr.pmietlicki.nonetchat.monitor.VoiceMemoNativeProgram
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
-/** Engine-local foreground indicator bridge. None of its methods capture
- * media. The sole caller is the already-authorized local resource owner. */
+/** Engine-local audio foreground service and indicator. Memo capture uses
+ * its own local gesture, bound file and native worker. */
 class LocalMediaPlugin : FlutterPlugin, ActivityAware {
     private lateinit var context: Context
     private var channel: MethodChannel? = null
+    private var memoChannel: MethodChannel? = null
+    private var memo: VoiceMemoPresentation? = null
+    private var closedMemo: Pair<VoiceMemoKey, Map<String, Any>>? = null
     private var messenger: BinaryMessenger? = null
     private var receivedPurpose: ReceivedRecordingPurpose? = null
     private var activity: Activity? = null
@@ -58,7 +64,8 @@ class LocalMediaPlugin : FlutterPlugin, ActivityAware {
     )
     private val ownership = LocalMediaOwnership(
         { SystemClock.elapsedRealtime() },
-        { normalMode && DiscoverySettings(context).eligible },
+        { role -> role == LocalMediaOwnership.Role.VOICE_MEMO ||
+            normalMode && DiscoverySettings(context).eligible },
         { visible() },
     )
     companion object {
@@ -77,16 +84,18 @@ class LocalMediaPlugin : FlutterPlugin, ActivityAware {
                 ?.isAtLeast(Lifecycle.State.RESUMED) == true
     }
     private fun manager() = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-    private fun notificationsAllowed(): Boolean =
+    private fun notificationsAllowed(
+        role: LocalMediaOwnership.Role = LocalMediaOwnership.Role.MONITOR,
+    ): Boolean =
         NotificationManagerCompat.from(context).areNotificationsEnabled() &&
             (Build.VERSION.SDK_INT < 26 ||
-                manager().getNotificationChannel(LocalMediaService.CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE)
+                manager().getNotificationChannel(role.notificationChannelId)?.importance != NotificationManager.IMPORTANCE_NONE)
     private fun microphoneAllowed(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
     private fun cameraAllowed(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
     private fun capturePermissions(owned: LocalMediaOwnership.Claim): Boolean =
-        owned.role != LocalMediaOwnership.Role.MONITOR ||
+        !owned.role.usesMicrophone ||
             (microphoneAllowed() && (!owned.camera || cameraAllowed()))
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -101,6 +110,39 @@ class LocalMediaPlugin : FlutterPlugin, ActivityAware {
                 try { handle(call, result) }
                 catch (_: Exception) { result.error("UNAVAILABLE", "Local media indicator unavailable", null) }
             }
+        }
+        memoChannel = MethodChannel(binding.binaryMessenger, "fr.pmietlicki.nonetchat/voice_memos").also {
+            it.setMethodCallHandler { call, result ->
+                try { handleMemo(call, result) }
+                catch (_: Exception) { memoError(result) }
+            }
+        }
+    }
+
+    private fun label(call: MethodCall, key: String): String = (call.argument<String>(key) ?: "").also {
+        require(it.isNotBlank() && it.length <= 256)
+    }
+
+    private fun reserveMedia(token: String, account: String, role: LocalMediaOwnership.Role,
+        camera: Boolean = false): LocalMediaOwnership.Claim {
+        val fresh = ownership.reserve(token, account, role, camera)
+            ?: error("Media purpose unavailable")
+        if (!DiscoveryRuntime.owners.mediaStarted(fresh)) {
+            ownership.released(fresh)
+            error("Media runtime already reserved")
+        }
+        claim = fresh
+        return fresh
+    }
+
+    private fun presentMedia(fresh: LocalMediaOwnership.Claim, result: MethodChannel.Result) {
+        presentation = result
+        try {
+            ContextCompat.startForegroundService(context,
+                Intent(context, LocalMediaService::class.java).setAction(LocalMediaService.START)
+                    .putExtra("token", fresh.token))
+        } catch (_: Exception) {
+            failedPresentation(fresh)
         }
     }
 
@@ -117,29 +159,13 @@ class LocalMediaPlugin : FlutterPlugin, ActivityAware {
                 check(role != LocalMediaOwnership.Role.MONITOR || microphoneAllowed())
                 val camera = call.argument<Boolean>("camera") == true
                 check(!camera || (role == LocalMediaOwnership.Role.MONITOR && cameraAllowed()))
-                fun label(key: String): String = (call.argument<String>(key) ?: "").also {
-                    require(it.isNotBlank() && it.length <= 256)
-                }
-                val nextTitle = label("title"); val nextBody = label("body")
-                val nextStop = label("stop"); val nextStopping = label("stopping")
+                val nextTitle = label(call, "title"); val nextBody = label(call, "body")
+                val nextStop = label(call, "stop"); val nextStopping = label(call, "stopping")
                 normalMode = call.argument<Boolean>("normalMode") == true
-                val fresh = ownership.reserve(call.argument<String>("token") ?: "",
-                    call.argument<String>("account") ?: "", role, camera) ?: throw IllegalStateException("Media purpose unavailable")
-                claim = fresh
-                if (!DiscoveryRuntime.owners.mediaStarted(fresh)) {
-                    ownership.released(fresh)
-                    claim = null
-                    throw IllegalStateException("Media runtime already reserved")
-                }
+                val fresh = reserveMedia(call.argument<String>("token") ?: "",
+                    call.argument<String>("account") ?: "", role, camera)
                 title = nextTitle; body = nextBody; stop = nextStop; stopping = nextStopping
-                presentation = result
-                try {
-                    ContextCompat.startForegroundService(context,
-                        Intent(context, LocalMediaService::class.java).setAction(LocalMediaService.START)
-                            .putExtra("token", fresh.token))
-                } catch (_: Exception) {
-                    failedPresentation(fresh)
-                }
+                presentMedia(fresh, result)
             }
             "capture" -> {
                 val owned = matching(call)
@@ -333,11 +359,242 @@ class LocalMediaPlugin : FlutterPlugin, ActivityAware {
 
     private fun matching(call: MethodCall): LocalMediaOwnership.Claim =
         (claim ?: throw IllegalStateException("No media owner")).also {
+            check(it.role != LocalMediaOwnership.Role.VOICE_MEMO)
             check(call.argument<String>("token") == it.token && call.argument<String>("account") == it.account)
         }
+
+    private fun memoError(result: MethodChannel.Result) =
+        result.error("UNAVAILABLE", "Local memo unavailable", null)
+
+    private fun handleMemo(call: MethodCall, result: MethodChannel.Result) {
+        if (call.method != "present" && call.method != "start" && call.method != "pause" &&
+            call.method != "resume" && call.method != "stop") {
+            result.notImplemented()
+            return
+        }
+        val fields = call.arguments as? Map<*, *> ?: error("Missing memo arguments")
+        val key = VoiceMemoKey.parse(fields)
+        if (call.method == "present") {
+            presentMemo(call, key, result)
+            return
+        }
+        val original = memo
+        if (call.method == "stop") {
+            if (original?.key == key) stopMemo(original, result)
+            else {
+                val closed = closedMemo?.takeIf { it.first == key }?.second
+                if (closed != null || original == null) {
+                    result.success(closed ?: memoReceipt(key, null))
+                } else memoError(result)
+            }
+            return
+        }
+        check(original?.key == key && claim === original.claim && ownership.current(original.claim))
+        when (call.method) {
+            "start" -> startMemo(original, fields, result)
+            "pause" -> changeMemo(original, resuming = false, result)
+            "resume" -> changeMemo(original, resuming = true, result)
+        }
+    }
+
+    private fun presentMemo(call: MethodCall, key: VoiceMemoKey, result: MethodChannel.Result) {
+        val role = LocalMediaOwnership.Role.VOICE_MEMO
+        check(bound === this && claim == null && memo == null && closedMemo?.first != key &&
+            visible() && microphoneAllowed() && notificationsAllowed(role))
+        val nextTitle = label(call, "title")
+        val preparing = label(call, "preparing")
+        val recording = label(call, "recording")
+        val paused = label(call, "paused")
+        val pause = label(call, "pause")
+        val finish = label(call, "finish")
+        val finishing = label(call, "finishing")
+        val gesture = VoiceMemoGesture(checkNotNull(activity))
+        val owned = try {
+            reserveMedia(key.token, key.account, role)
+        } catch (error: Exception) {
+            gesture.retire()
+            throw error
+        }
+        title = nextTitle; body = preparing; stop = finish; stopping = finishing
+        memo = VoiceMemoPresentation(key, owned, recording, paused, pause).also { it.gesture = gesture }
+        presentMedia(owned, result)
+    }
+
+    private fun startMemo(original: VoiceMemoPresentation, fields: Map<*, *>, result: MethodChannel.Result) {
+        val owned = original.claim
+        val gesture = checkNotNull(original.gesture)
+        check(original.program == null && gesture.current && visible() && service != null &&
+            microphoneAllowed() && notificationsAllowed(owned.role))
+        val path = OwnedRecordingReadIntent.text(fields, "path", Int.MAX_VALUE)
+        val binding = OwnedRecordingReadIntent.text(fields, "fileBinding", 64)
+        val budget = OwnedRecordingReadIntent.integer(fields, "fileBudget")
+        val descriptor = OwnedRecordingReadIntent.integer(fields, "fileLock")
+        require(path.startsWith("/") && fields["fileAccount"] == original.key.account &&
+            Regex("[0-9a-f]{64}").matches(binding) && budget in 1..2000000000L &&
+            descriptor in 0..Int.MAX_VALUE.toLong())
+        check(ownership.reserveCapture(owned))
+        val program = VoiceMemoNativeProgram(path, budget,
+            context.getSystemService(AudioManager::class.java) ?: error("Missing audio service"),
+            { event -> handler.post { onMemoEvent(original, event) } },
+            { peak -> handler.post { sendMemoLevel(original, peak) } },
+        )
+        original.program = program
+        program.start({
+            // JNI duplicates the original descriptor before the channel handler yields.
+            RecordingOwnedFile.borrowVoiceMemo(context, original.key.account, original.key.file,
+                binding, budget, descriptor.toInt())
+        }, { gesture.current && microphoneAllowed() }).whenComplete { started, failure ->
+            handler.post {
+                val admitted = failure == null && started == true && claim === owned &&
+                    original.gesture === gesture && gesture.current && visible() &&
+                    microphoneAllowed() && notificationsAllowed(owned.role) && ownership.activated(owned)
+                endMemoGesture(original, gesture)
+                if (admitted && publishMemoState(original, active = !original.paused)) {
+                    result.success(true)
+                } else {
+                    memoError(result)
+                    if (memo === original) stopMemo(original, keep = false)
+                }
+            }
+        }
+    }
+
+    private fun endMemoGesture(original: VoiceMemoPresentation, gesture: VoiceMemoGesture) {
+        gesture.retire()
+        if (original.gesture === gesture) original.gesture = null
+    }
+
+    private fun changeMemo(original: VoiceMemoPresentation, resuming: Boolean, result: MethodChannel.Result?) {
+        val program = checkNotNull(original.program)
+        check(original.claim.active && original.gesture == null)
+        val gesture = if (resuming) {
+            check(visible() && service != null && microphoneAllowed() &&
+                notificationsAllowed(original.claim.role))
+            VoiceMemoGesture(checkNotNull(activity)).also { original.gesture = it }
+        } else null
+        val change = if (gesture == null) program.pause()
+            else program.resume { gesture.current && microphoneAllowed() }
+        change.whenComplete { changed, failure ->
+            handler.post {
+                val withdrawn = gesture != null && !gesture.current
+                if (gesture != null) endMemoGesture(original, gesture)
+                if (memo !== original || original.claim.retired) {
+                    result?.success(false)
+                } else if (failure != null) {
+                    result?.let(::memoError)
+                    failMemo(original)
+                } else if (changed != true) {
+                    result?.success(false)
+                } else if (withdrawn) {
+                    changeMemo(original, resuming = false, null)
+                    result?.success(false)
+                } else if (publishMemoState(original, active = resuming)) {
+                    if (result == null && !resuming) sendMemoEvent(original, "paused")
+                    result?.success(true)
+                } else {
+                    result?.let(::memoError)
+                    failMemo(original)
+                }
+            }
+        }
+    }
+
+    private fun publishMemoState(original: VoiceMemoPresentation, active: Boolean): Boolean {
+        original.paused = !active
+        original.recording(SystemClock.elapsedRealtime(), active)
+        return try {
+            if (!notificationsAllowed(original.claim.role)) false
+            else {
+                manager().notify(LocalMediaService.ID, notification(original.claim, stopping = false))
+                true
+            }
+        } catch (_: Exception) { false }
+    }
+
+    private fun sendMemoEvent(original: VoiceMemoPresentation, event: String) {
+        memoChannel?.invokeMethod("state", original.key.fields() + ("event" to event))
+    }
+
+    private fun sendMemoLevel(original: VoiceMemoPresentation, peak: Int) {
+        if (memo === original && claim === original.claim && original.since != null &&
+            !original.claim.retired && visible() && activity?.hasWindowFocus() == true) {
+            memoChannel?.invokeMethod("level", original.key.fields() + ("peak" to peak))
+        }
+    }
+
+    private fun failMemo(original: VoiceMemoPresentation) {
+        sendMemoEvent(original, "failed")
+        stopMemo(original, keep = false)
+    }
+
+    private fun onMemoEvent(original: VoiceMemoPresentation, event: VoiceMemoNativeProgram.Event) {
+        if (memo !== original || original.claim.retired) return
+        when (event) {
+            VoiceMemoNativeProgram.Event.INTERRUPTED ->
+                if (publishMemoState(original, active = false)) sendMemoEvent(original, "interrupted")
+                else failMemo(original)
+            VoiceMemoNativeProgram.Event.LIMIT_REACHED -> {
+                sendMemoEvent(original, "limit")
+                stopMemo(original)
+            }
+            VoiceMemoNativeProgram.Event.FAILED -> failMemo(original)
+        }
+    }
+
+    private fun memoReceipt(key: VoiceMemoKey, file: RecordingOwnedFile.Closed?): Map<String, Any> =
+        key.fields() + mapOf("released" to true, "valid" to (file?.valid == true), "bytes" to (file?.bytes ?: 0L))
+
+    private fun finishMemo(original: VoiceMemoPresentation, receipt: Map<String, Any>, result: MethodChannel.Result?) {
+        if (memo === original) {
+            original.closed = receipt
+            try { releaseIndicator(original.claim) }
+            catch (_: Exception) {
+                result?.let(::memoError)
+                return
+            }
+            closedMemo = original.key to receipt
+        }
+        result?.success(receipt)
+    }
+
+    private fun stopMemo(original: VoiceMemoPresentation, result: MethodChannel.Result? = null, keep: Boolean = true) {
+        original.gesture?.let { endMemoGesture(original, it) }
+        ownership.requestStop(original.key.token)
+        original.recording(SystemClock.elapsedRealtime(), active = false)
+        val pending = presentation
+        presentation = null
+        pending?.let(::memoError)
+        val prior = original.closed
+        val program = original.program
+        if (prior != null || program == null) {
+            finishMemo(original, prior ?: memoReceipt(original.key, null), result)
+            return
+        }
+        try { manager().notify(LocalMediaService.ID, notification(original.claim, stopping = true)) }
+        catch (_: Exception) { /* Notification denial cannot retain a microphone. */ }
+        program.stop(keep).whenComplete { closed, failure ->
+            handler.post {
+                if (failure == null) finishMemo(original, memoReceipt(original.key, closed), result)
+                else result?.let(::memoError)
+            }
+        }
+    }
+
+    internal fun pauseMemoFromNotification(token: String?) {
+        val original = memo ?: return
+        if (original.key.token != token || original.claim.retired || original.since == null ||
+            original.gesture != null) return
+        changeMemo(original, resuming = false, null)
+    }
+
     internal fun pending(token: String?): LocalMediaOwnership.Claim? = claim?.takeIf {
-        it.token == token && ownership.current(it) && notificationsAllowed() &&
-            capturePermissions(it)
+        it.token == token && ownership.current(it) && notificationsAllowed(it.role) &&
+            capturePermissions(it) && (it.role != LocalMediaOwnership.Role.VOICE_MEMO || memo?.gesture?.current == true)
+    }
+    internal fun memoPresentationUnavailable(token: String?) {
+        memo?.takeIf { it.key.token == token && !it.claim.presented }?.let {
+            failedPresentation(it.claim)
+        }
     }
     internal fun presented(owned: LocalMediaOwnership.Claim, host: LocalMediaService): Boolean {
         if (claim !== owned || !ownership.presentationConfirmed(owned)) {
@@ -357,10 +614,15 @@ class LocalMediaPlugin : FlutterPlugin, ActivityAware {
         manager().cancel(LocalMediaService.ID)
         // Keep the claim/engine owner when native cleanup throws above.
         ownership.released(owned)
+        if (memo?.claim === owned) {
+            memo?.gesture?.retire()
+            memo = null
+        }
         claim = null
         service = null
         DiscoveryRuntime.owners.mediaStopped(owned)
         DiscoveryRuntime.sleepIfUnused()
+        if (messenger == null && bound === this) bound = null
     }
     internal fun failedPresentation(owned: LocalMediaOwnership.Claim) {
         if (claim !== owned) return
@@ -374,6 +636,11 @@ class LocalMediaPlugin : FlutterPlugin, ActivityAware {
         pending?.error("CANCELLED", "Media presentation not confirmed", null)
     }
     internal fun requestStop(token: String?) {
+        memo?.takeIf { it.key.token == token }?.let {
+            if (!it.claim.retired) sendMemoEvent(it, "stopped")
+            stopMemo(it)
+            return
+        }
         val owned = ownership.requestStop(token ?: "") ?: return
         if (receivedPurpose?.owned === owned) retireReceivedPurpose()
         recordingPresentation?.takeIf { it.owner === owned && it.on }?.let { readback.cancel(it) }
@@ -390,12 +657,17 @@ class LocalMediaPlugin : FlutterPlugin, ActivityAware {
     internal fun serviceLost(owned: LocalMediaOwnership.Claim) {
         if (claim === owned) requestStop(owned.token)
     }
-    fun stopForPolicy() { retireReceivedPurpose(); claim?.let { requestStop(it.token) } }
+    fun stopForPolicy(includeVoiceMemo: Boolean = true) {
+        retireReceivedPurpose()
+        claim?.takeIf { includeVoiceMemo || it.role != LocalMediaOwnership.Role.VOICE_MEMO }
+            ?.let { requestStop(it.token) }
+    }
 
     internal fun notification(owned: LocalMediaOwnership.Claim, stopping: Boolean,
         hideRecording: Boolean = false): Notification {
+        val channelId = owned.role.notificationChannelId
         if (Build.VERSION.SDK_INT >= 26) manager().createNotificationChannel(
-            NotificationChannel(LocalMediaService.CHANNEL, title, NotificationManager.IMPORTANCE_LOW))
+            NotificationChannel(channelId, title, NotificationManager.IMPORTANCE_LOW))
         val stopIntent = Intent(context, LocalMediaService::class.java).setAction(LocalMediaService.STOP)
             .setData(Uri.parse("nonetchat-media:${owned.token}")).putExtra("token", owned.token)
         val stopAction = PendingIntent.getService(context, LocalMediaService.ID, stopIntent,
@@ -410,15 +682,31 @@ class LocalMediaPlugin : FlutterPlugin, ActivityAware {
                 owned.recordingKind?.let { kind -> putString(RECORDING_KIND, kindLabel(kind)) }
             }
         }
-        return NotificationCompat.Builder(context, LocalMediaService.CHANNEL)
+        val original = memo?.takeIf { it.claim === owned }
+        val text = when {
+            stopping -> this.stopping
+            original?.since != null -> original.recordingLabel
+            original?.paused == true -> original.pausedLabel
+            !hide && owned.recordingToken != null -> recordingBody
+            else -> body
+        }
+        val notification = NotificationCompat.Builder(context, channelId)
             .addExtras(extras)
             .setSmallIcon(R.drawable.ic_discovery).setContentTitle(title)
-            .setContentText(if (stopping) this.stopping
-                else if (!hide && owned.recordingToken != null) recordingBody else body)
+            .setContentText(text)
             .setContentIntent(open).setDeleteIntent(stopAction)
             .setOngoing(true).setOnlyAlertOnce(true).setLocalOnly(true)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .addAction(0, stop, stopAction).build()
+        if (!stopping && original?.since != null) {
+            val elapsed = original.audioMillis + SystemClock.elapsedRealtime() - checkNotNull(original.since)
+            notification.setWhen(System.currentTimeMillis() - elapsed).setShowWhen(true).setUsesChronometer(true)
+            val pauseIntent = Intent(context, LocalMediaService::class.java).setAction(LocalMediaService.PAUSE_MEMO)
+                .setData(Uri.parse("nonetchat-memo-pause:${owned.token}")).putExtra("token", owned.token)
+            val pauseAction = PendingIntent.getService(context, LocalMediaService.ID, pauseIntent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            notification.addAction(0, original.pauseLabel, pauseAction)
+        }
+        return notification.addAction(0, stop, stopAction).build()
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -427,6 +715,8 @@ class LocalMediaPlugin : FlutterPlugin, ActivityAware {
         generation++
         channel?.setMethodCallHandler(null)
         channel = null
+        memoChannel?.setMethodCallHandler(null)
+        memoChannel = null
         messenger = null
         activity = null
         // Do not hide an unconfirmed capture on a teardown error. Normal graph
@@ -435,6 +725,6 @@ class LocalMediaPlugin : FlutterPlugin, ActivityAware {
     }
     override fun onAttachedToActivity(binding: ActivityPluginBinding) { activity = binding.activity }
     override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) { activity = binding.activity }
-    override fun onDetachedFromActivityForConfigChanges() { activity = null }
-    override fun onDetachedFromActivity() { activity = null }
+    override fun onDetachedFromActivityForConfigChanges() { memo?.gesture?.retire(); activity = null }
+    override fun onDetachedFromActivity() { memo?.gesture?.retire(); activity = null }
 }

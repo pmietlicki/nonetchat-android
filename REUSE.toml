@@ -187,6 +187,24 @@ SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
 SPDX-License-Identifier = "Apache-2.0"
 
 [[annotations]]
+path = ["android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/VoiceMemoFileEncoder.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/VoiceMemoMicrophone.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/VoiceMemoNativeProgram.java"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
 path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/ArrivalAlarms.kt"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
@@ -536,6 +554,12 @@ SPDX-License-Identifier = "Apache-2.0"
 
 [[annotations]]
 path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/SystemContrast.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/VoiceMemoPresentation.kt"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
 SPDX-License-Identifier = "Apache-2.0"

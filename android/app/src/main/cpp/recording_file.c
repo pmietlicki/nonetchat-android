@@ -202,11 +202,13 @@ static int output_intact(nf_file *f) {
   off_t cursor = lseek(fd, 0, SEEK_CUR);
   return cursor >= 0 && (uint64_t)cursor == (f->read_only ? 0 : f->bytes);
 }
-nf_file *nf_new(const char *root, const char *account, const char *id,
-                const char *binding, int video, uint64_t budget, int borrowed,
-                nf_calls calls) {
+static nf_file *new_file(const char *root, const char *account, const char *id,
+                         const char *binding, int video, int voice_memo,
+                         uint64_t budget, int borrowed, nf_calls calls) {
   if (!local_root(root) || !hex64(account) || !uid24(id) || !hex64(binding) ||
-      (video != 0 && video != 1) || !budget || budget > 2000000000ULL ||
+      (video != 0 && video != 1) || (voice_memo != 0 && voice_memo != 1) ||
+      (video && voice_memo) ||
+      !budget || budget > 2000000000ULL ||
       borrowed < 0)
     return NULL;
   nf_file *f = calloc(1, sizeof(*f));
@@ -240,10 +242,11 @@ nf_file *nf_new(const char *root, const char *account, const char *id,
   if (!f->calls.duplicate)
     f->calls.duplicate = ordinary_duplicate;
   const char *format =
-      video ? "{\"version\":2,\"account\":\"%s\",\"id\":\"%s\",\"kind\":"
-              "\"audioVideo\",\"container\":\"mp4\",\"binding\":\"%s\"}"
-            : "{\"version\":1,\"account\":\"%s\",\"id\":\"%s\",\"binding\":\"%"
-              "s\"}";
+      voice_memo ? "{\"version\":3,\"account\":\"%s\",\"id\":\"%s\","
+                   "\"purpose\":\"voiceMemo\",\"binding\":\"%s\"}"
+                 : video ? "{\"version\":2,\"account\":\"%s\",\"id\":\"%s\",\"kind\":"
+                           "\"audioVideo\",\"container\":\"mp4\",\"binding\":\"%s\"}"
+                         : "{\"version\":1,\"account\":\"%s\",\"id\":\"%s\",\"binding\":\"%s\"}";
   int needed = snprintf(NULL, 0, format, account, id, binding);
   if (needed < 0) {
     f->failed = 1;
@@ -262,12 +265,21 @@ nf_file *nf_new(const char *root, const char *account, const char *id,
     f->failed = 1;
   return f;
 }
+nf_file *nf_new(const char *root, const char *account, const char *id,
+                const char *binding, int video, uint64_t budget, int borrowed,
+                nf_calls calls) {
+  return new_file(root, account, id, binding, video, 0, budget, borrowed, calls);
+}
+nf_file *nf_new_memo(const char *root, const char *account, const char *id,
+                     const char *binding, uint64_t budget, int borrowed, nf_calls calls) {
+  return new_file(root, account, id, binding, 0, 1, budget, borrowed, calls);
+}
 nf_file *nf_new_reader(const char *root, const char *account, const char *id,
-                      const char *binding, int video, uint64_t budget,
+                      const char *binding, int video, int voice_memo, uint64_t budget,
                       uint64_t expected_bytes, int borrowed, nf_calls calls) {
   if (!expected_bytes || expected_bytes > budget)
     return NULL;
-  nf_file *f = nf_new(root, account, id, binding, video, budget, borrowed, calls);
+  nf_file *f = new_file(root, account, id, binding, video, voice_memo, budget, borrowed, calls);
   if (f) {
     f->read_only = 1;
     f->bytes = expected_bytes;

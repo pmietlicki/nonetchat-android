@@ -110,6 +110,9 @@ internal class PhoneNotifications(private val context: Context) {
             .extend(NotificationCompat.WearableExtender().setDismissalId(tag))
         val extras = android.os.Bundle().apply {
             putString("nonet_owner", owner)
+            for (key in listOf("previewScope", "previewTarget", "previewReference", "previewAuthor")) {
+                (arguments[key] as? String)?.let { putString(key, it) }
+            }
             if (arguments["previewPrivacy"] == "generic") putBoolean(GENERIC_PREVIEW, true)
         }
         if (Build.VERSION.SDK_INT < 26) {
@@ -124,7 +127,8 @@ internal class PhoneNotifications(private val context: Context) {
                 .setSound(android.provider.Settings.System.DEFAULT_NOTIFICATION_URI)
         }
         val ctx = (arguments["context"] as? Map<*, *>)?.let { JSONObject(it) }
-        if (ctx != null && ctx.getString("scope") != "journey" && !ctx.optBoolean("sos")) {
+        val messagePreview = arguments["previewPrivacy"] == "enriched"
+        if (messagePreview && ctx != null && ctx.getString("scope") != "journey" && !ctx.optBoolean("sos")) {
             val sender = (arguments["sender"] as? String)?.takeIf { it.isNotBlank() } ?: title
             val style = NotificationCompat.MessagingStyle(Person.Builder().setName("NoNetChat").build())
                 .setGroupConversation(ctx.getString("scope") == "group")
@@ -224,6 +228,9 @@ internal class PhoneNotifications(private val context: Context) {
                     val extras = android.os.Bundle().apply {
                         putString("nonet_owner", account)
                         putBoolean(GENERIC_PREVIEW, true)
+                        for (key in listOf("previewScope", "previewTarget", "previewReference", "previewAuthor")) {
+                            source.extras.getString(key)?.let { putString(key, it) }
+                        }
                     }
                     val replacement = NotificationCompat.Builder(context, SOS_CHANNEL)
                         .setSmallIcon(R.drawable.ic_discovery)
@@ -313,6 +320,20 @@ internal class PhoneNotifications(private val context: Context) {
         else -> value
     }
 
+    fun dismissReadPreviews(account: String, scope: String, target: String, references: List<String>) {
+        if (account.isEmpty() || account != owner) return
+        require(scope in setOf("contact", "group") && target.isNotBlank() && references.size in 1..256)
+        val read = references.toSet()
+        for (shown in manager.activeNotifications) {
+            val data = shown.notification.extras
+            if (shown.tag?.startsWith("nonet:") == true && data.getString("nonet_owner") == account &&
+                data.getString("previewScope") == scope && data.getString("previewTarget") == target &&
+                data.getString("previewReference") in read) {
+                manager.cancel(shown.tag, shown.id)
+            }
+        }
+    }
+
     fun purge(scope: String?, target: String?, reference: String?) {
         if (scope == "endedContact" || scope == "endedGroup") {
             require(target != null && target.length in 1..256 && reference != null && reference.length in 1..256)
@@ -335,11 +356,26 @@ internal class PhoneNotifications(private val context: Context) {
             manager.cancel("nonet:area:$reference", 3)
             return
         }
-        val tokens = NotificationActionInbox(context).use { it.purge(owner, scope, target, reference) }
+        val account = owner
+        if (account.isEmpty()) return
+        val blocked = scope == "blockedContact"
+        if (blocked) require(!target.isNullOrBlank() && reference == null)
+        val inboxScope = if (blocked) "contact" else scope
+        val tokens = NotificationActionInbox(context).use {
+            it.purge(account, inboxScope, target, reference)
+        }
+        val all = scope == null && target == null && reference == null
         for (shown in manager.activeNotifications) {
+            if (shown.tag?.startsWith("nonet:") != true) continue
             val data = shown.notification.extras
-            val all = scope == null && target == null && reference == null && data.getString("nonet_owner") == owner
-            if (shown.tag?.startsWith("nonet:") == true && (all || data.getString(TOKEN) in tokens)) {
+            if (data.getString("nonet_owner") != account) continue
+            val previewScope = data.getString("previewScope")
+            val authorBlocked = blocked && data.getString("previewAuthor") == target
+            val matchingPreview = previewScope != null &&
+                (inboxScope == null || previewScope == inboxScope) &&
+                (target == null || data.getString("previewTarget") == target) &&
+                (reference == null || data.getString("previewReference") == reference)
+            if (all || authorBlocked || matchingPreview || data.getString(TOKEN) in tokens) {
                 manager.cancel(shown.tag, shown.id)
             }
         }

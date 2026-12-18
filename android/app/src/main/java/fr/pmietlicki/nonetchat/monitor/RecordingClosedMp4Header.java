@@ -43,6 +43,7 @@ public final class RecordingClosedMp4Header {
     }
 
     private long fragmentsAt;
+    private RecoveryDurations recovery;
     private final OriginalInput input;
     private final long bytes;
     private final Map<Integer, Track> tracks = new LinkedHashMap<>();
@@ -169,17 +170,23 @@ public final class RecordingClosedMp4Header {
     public static RecordingClosedMp4Header read(OriginalInput source, int expectedTracks) throws IOException {
         require(expectedTracks == 1 || expectedTracks == 2);
         RecordingClosedMp4Header header = new RecordingClosedMp4Header(source);
-        header.prepare(expectedTracks);
+        header.prepare(expectedTracks, false);
         return header;
     }
 
     public static RecordingClosedMp4Header read(OriginalInput source) throws IOException {
         RecordingClosedMp4Header header = new RecordingClosedMp4Header(source);
-        header.prepare(0);
+        header.prepare(0, false);
         return header;
     }
 
-    private void prepare(int expected) throws IOException {
+    static RecordingClosedMp4Header readVoiceMemoPrefix(OriginalInput source) throws IOException {
+        RecordingClosedMp4Header header = new RecordingClosedMp4Header(source);
+        header.prepare(1, true);
+        return header;
+    }
+
+    private void prepare(int expected, boolean recovering) throws IOException {
         Box ftyp = box(0, bytes);
         require(ftyp.kind == FTYP && ftyp.size == 28);
         byte[] brand = read(0, 28);
@@ -193,25 +200,37 @@ public final class RecordingClosedMp4Header {
         int count = 0;
         for (Box item : movie) if (item.kind == TRAK) count++;
         require((count == 1 || count == 2) && (expected == 0 || expected == count));
-        byte[] mvhd = fixed(only(movie, MVHD), 108, 0);
+        Box movieHeader = only(movie, MVHD);
+        byte[] mvhd = fixed(movieHeader, 108, 0);
         long movieScale = unsigned(mvhd, 20), movieDuration = unsigned(mvhd, 24);
-        require(movieScale > 0 && movieDuration > 0 && movieDuration != 0xffff_ffffL);
+        require(movieScale > 0 &&
+                (recovering || movieDuration > 0 && movieDuration != 0xffff_ffffL));
         long maximum = 0;
         boolean audio = false, video = false;
         for (Box track : movie) if (track.kind == TRAK) {
             List<Box> fields = children(track, 2, TKHD, MDIA);
-            byte[] tkhd = fixed(only(fields, TKHD), 92, 7);
+            Box trackHeader = only(fields, TKHD);
+            byte[] tkhd = fixed(trackHeader, 92, 7);
             int id = word(tkhd, 20);
             require(id > 0 && !tracks.containsKey(id));
             List<Box> media = children(only(fields, MDIA), 3, MDHD, HDLR, MINF);
-            byte[] mdhd = fixed(only(media, MDHD), 32, 0);
+            Box mediaHeader = only(media, MDHD);
+            byte[] mdhd = fixed(mediaHeader, 32, 0);
             long scale = unsigned(mdhd, 20), duration = unsigned(mdhd, 24);
-            require(scale > 0 && duration > 0 && duration != 0xffff_ffffL);
-            long micros = Math.multiplyExact(duration, 1_000_000L) / scale;
-            require(micros > 0 && micros <= RecordingFragmentTimeline.MAX_DURATION_US);
-            long movieTicks = scaleCeil(duration, scale, movieScale);
-            require(movieTicks > 0 && movieTicks < 0xffff_ffffL && movieTicks == unsigned(tkhd, 28));
-            maximum = Math.max(maximum, movieTicks);
+            require(scale > 0);
+            long micros = 0;
+            if (recovering) {
+                recovery = new RecoveryDurations(movieScale, scale,
+                        new long[] {mediaHeader.at + 24, trackHeader.at + 28, movieHeader.at + 24},
+                        new int[] {word(mdhd, 24), word(tkhd, 28), word(mvhd, 24)});
+            } else {
+                require(duration > 0 && duration != 0xffff_ffffL);
+                micros = Math.multiplyExact(duration, 1_000_000L) / scale;
+                require(micros > 0 && micros <= RecordingFragmentTimeline.MAX_DURATION_US);
+                long movieTicks = scaleCeil(duration, scale, movieScale);
+                require(movieTicks > 0 && movieTicks < 0xffff_ffffL && movieTicks == unsigned(tkhd, 28));
+                maximum = Math.max(maximum, movieTicks);
+            }
             Box hdlr = only(media, HDLR);
             require(hdlr.size >= 32);
             byte[] handler = read(hdlr.at, 20);
@@ -220,9 +239,15 @@ public final class RecordingClosedMp4Header {
             require(isVideo || word(handler, 16) == tag("soun"));
             require(isVideo ? !video && count == 2 : !audio);
             if (isVideo) video = true; else audio = true;
-            tracks.put(id, new Track(isVideo, micros, format(only(media, MINF), isVideo), scale, duration));
+            int[] description = format(only(media, MINF), isVideo);
+            if (recovering) {
+                require(id == 1 && scale == 44_100 && description[0] == 44_100 &&
+                        description[1] == 1);
+            }
+            tracks.put(id, new Track(isVideo, micros, description, scale, duration));
         }
-        require(tracks.size() == count && audio && video == (count == 2) && maximum == movieDuration);
+        require(tracks.size() == count && audio && video == (count == 2) &&
+                (recovering || maximum == movieDuration));
         List<Box> defaults = children(only(movie, MVEX), count, TREX);
         require(defaults.size() == count);
         List<Integer> ids = new ArrayList<>();
@@ -233,8 +258,91 @@ public final class RecordingClosedMp4Header {
                     word(trex, 20) == 0 && word(trex, 24) == 0 && word(trex, 28) == 0);
             ids.add(id);
         }
-        require(box(moov.end(), bytes).kind == MOOF);
+        if (!recovering) require(box(moov.end(), bytes).kind == MOOF);
         fragmentsAt = moov.end();
+    }
+
+    /**
+     * A read-only view over the same source. Only overlapped duration bytes are
+     * replaced, and no byte from an unfinished fragment is exposed.
+     */
+    MemoPrefix recoveredVoiceMemo(long endTicks, long prefixBytes) throws IOException {
+        RecoveryDurations original = recovery;
+        require(original != null && endTicks > 0 && endTicks < 0xffff_ffffL &&
+                prefixBytes > fragmentsAt && prefixBytes <= bytes);
+        long movieTicks = scaleCeil(endTicks, original.mediaScale, original.movieScale);
+        require(movieTicks > 0 && movieTicks < 0xffff_ffffL);
+        byte[] replacement = ByteBuffer.allocate(12)
+                .putInt((int) endTicks).putInt((int) movieTicks).putInt((int) movieTicks).array();
+        require(original.possibleInterruptedPatch(replacement));
+        return new MemoPrefix(prefixBytes, original.offsets, replacement);
+    }
+
+    final class MemoPrefix implements OriginalInput {
+        private final long prefixBytes;
+        private final long[] offsets;
+        private final byte[] replacement;
+
+        private MemoPrefix(long prefixBytes, long[] offsets, byte[] replacement) {
+            this.prefixBytes = prefixBytes;
+            this.offsets = offsets.clone();
+            this.replacement = replacement;
+        }
+
+        long[] durationOffsets() { return offsets.clone(); }
+        byte[] durationBytes() { return replacement.clone(); }
+
+        @Override
+        public long size() throws IOException {
+            require(input.size() == bytes);
+            return prefixBytes;
+        }
+
+        @Override
+        public int readAt(long at, byte[] output, int offset, int count) throws IOException {
+            size(); // This view never adopts a changed source length.
+            require(at >= 0 && offset >= 0 && count >= 0 &&
+                    offset <= output.length && count <= output.length - offset);
+            if (count == 0) return 0;
+            if (at >= prefixBytes) return -1;
+            int limit = (int) Math.min(count, prefixBytes - at);
+            int read = input.readAt(at, output, offset, limit);
+            require(read > 0 && read <= limit);
+            for (int i = 0; i < offsets.length; i++) {
+                long start = offsets[i];
+                long first = Math.max(start, at), last = Math.min(start + 4, at + read);
+                if (first < last) {
+                    System.arraycopy(replacement, i * 4 + (int) (first - start),
+                            output, offset + (int) (first - at), (int) (last - first));
+                }
+            }
+            return read;
+        }
+    }
+
+    private static final class RecoveryDurations {
+        final long movieScale, mediaScale;
+        final long[] offsets;
+        final int[] previous;
+
+        RecoveryDurations(long movieScale, long mediaScale, long[] offsets, int[] previous) {
+            this.movieScale = movieScale;
+            this.mediaScale = mediaScale;
+            this.offsets = offsets;
+            this.previous = previous;
+        }
+
+        // Media3 starts all three words at zero. finishFormat writes media,
+        // track, then movie duration, advancing even on a short physical write.
+        boolean possibleInterruptedPatch(byte[] replacement) {
+            boolean unwritten = false;
+            for (int i = 0; i < replacement.length; i++) {
+                byte observed = (byte) (previous[i / 4] >>> (24 - 8 * (i % 4)));
+                if (observed != replacement[i]) unwritten = true;
+                if (unwritten && observed != 0) return false;
+            }
+            return true;
+        }
     }
 
     public static final class Description {

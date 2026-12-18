@@ -23,6 +23,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
+import com.it_nomads.fluttersecurestorage.FlutterSecureStorageConfig
 import org.json.JSONObject
 import java.security.MessageDigest
 import java.io.File
@@ -43,6 +44,16 @@ internal fun localResetPending(context: Context): Boolean = try {
     !localPathAbsent(File(context.filesDir, ".NoNetChatResetPending"))
 } catch (_: Exception) {
     true
+}
+
+internal fun confirmSecureStorageWrite(context: Context): Boolean = try {
+    // Match flutter_secure_storage 10.3.4's default data preferences.
+    // commit waits for the plugin's apply before Dart reads the key back.
+    val config = FlutterSecureStorageConfig(emptyMap())
+    val store = context.getSharedPreferences(config.effectiveDataPrefsName, Context.MODE_PRIVATE)
+    !localResetPending(context) && store.edit().commit() && !localResetPending(context)
+} catch (_: Exception) {
+    false
 }
 
 internal fun profileMigrationBlocksCommunication(context: Context): Boolean = try {

@@ -94,9 +94,10 @@ JNIEXPORT jint JNICALL JNI_NAME(nativePageSize)(JNIEnv *env, jclass type) {
 static void borrow_original(JNIEnv *env, jobject object, jstring root,
                             jstring account, jstring id, jstring binding,
                             jboolean video, jlong budget, jint borrowed,
-                            int reader, jlong expected) {
+                            int reader, jboolean voice_memo, jlong expected) {
   if (!root || !account || !id || !binding || budget <= 0 ||
       budget > 2000000000LL || borrowed < 0 ||
+      (voice_memo && video) ||
       (reader && (expected <= 0 || expected > budget))) {
     error(env, "Invalid recording loan");
     return;
@@ -122,11 +123,14 @@ static void borrow_original(JNIEnv *env, jobject object, jstring root,
         n->next = registry;
         registry = n;
         nf_calls calls = {0};
-        n->file = reader ? nf_new_reader(r, a, i, b, video ? 1 : 0,
-                                        (uint64_t)budget, (uint64_t)expected,
-                                        borrowed, calls)
-                         : nf_new(r, a, i, b, video ? 1 : 0, (uint64_t)budget,
-                                  borrowed, calls);
+        if (reader) {
+          n->file = nf_new_reader(r, a, i, b, video ? 1 : 0, voice_memo ? 1 : 0,
+                                  (uint64_t)budget, (uint64_t)expected, borrowed, calls);
+        } else if (voice_memo) {
+          n->file = nf_new_memo(r, a, i, b, (uint64_t)budget, borrowed, calls);
+        } else {
+          n->file = nf_new(r, a, i, b, video ? 1 : 0, (uint64_t)budget, borrowed, calls);
+        }
         if (!n->file) {
           registry = n->next;
         } else {
@@ -160,17 +164,18 @@ JNIEXPORT void JNICALL JNI_NAME(nativeBorrow)(JNIEnv *env, jobject object,
                                               jstring root, jstring account,
                                               jstring id, jstring binding,
                                               jboolean video, jlong budget,
-                                              jint borrowed) {
+                                              jint borrowed, jboolean voice_memo) {
   borrow_original(env, object, root, account, id, binding, video, budget,
-                  borrowed, 0, 0);
+                  borrowed, 0, voice_memo, 0);
 }
 JNIEXPORT void JNICALL JNI_NAME(nativeBorrowInput)(JNIEnv *env, jobject object,
                                                    jstring root, jstring account,
                                                    jstring id, jstring binding,
                                                    jboolean video, jlong budget,
-                                                   jint borrowed, jlong expected) {
+                                                   jint borrowed, jboolean voice_memo,
+                                                   jlong expected) {
   borrow_original(env, object, root, account, id, binding, video, budget,
-                  borrowed, 1, expected);
+                  borrowed, 1, voice_memo, expected);
 }
 JNIEXPORT jint JNICALL JNI_NAME(nativeRead)(JNIEnv *env, jobject object,
                                             jlong offset, jbyteArray bytes,

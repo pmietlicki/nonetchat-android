@@ -16,7 +16,8 @@ public final class RecordingOwnedFile implements RecordingFragmentChannel.Physic
     private long closedBits;
 
     private RecordingOwnedFile(Context context, String account, String id, String binding,
-                               boolean video, long budget, int borrowed, boolean reader, long expected) throws IOException {
+                               boolean video, long budget, int borrowed, boolean reader,
+                               boolean voiceMemo, long expected) throws IOException {
         this.reader = reader;
         int page = nativePageSize();
         if (page <= 0 || page > RecordingFragmentTimeline.MAX_BYTES) {
@@ -24,8 +25,8 @@ public final class RecordingOwnedFile implements RecordingFragmentChannel.Physic
         }
         scratch = new byte[page];
         String root = context.getFilesDir().getCanonicalPath();
-        if(reader)nativeBorrowInput(root,account,id,binding,video,budget,borrowed,expected);
-        else nativeBorrow(root, account, id, binding, video, budget, borrowed);
+        if (reader) nativeBorrowInput(root, account, id, binding, video, budget, borrowed, voiceMemo, expected);
+        else nativeBorrow(root, account, id, binding, video, budget, borrowed, voiceMemo);
     }
 
     public static RecordingOwnedFile borrow(Context context, String account, String id,
@@ -33,14 +34,28 @@ public final class RecordingOwnedFile implements RecordingFragmentChannel.Physic
                                              int originalAccountDescriptor) throws IOException {
         if (context == null) throw new IOException("Missing recording context");
         return new RecordingOwnedFile(context, account, id, binding, video, budget,
-                                      originalAccountDescriptor, false, 0);
+                                      originalAccountDescriptor, false, false, 0);
+    }
+
+    public static RecordingOwnedFile borrowVoiceMemo(Context context, String account, String id,
+            String binding, long budget, int originalAccountDescriptor) throws IOException {
+        if (context == null) throw new IOException("Missing recording context");
+        return new RecordingOwnedFile(context, account, id, binding, false, budget,
+                originalAccountDescriptor, false, true, 0);
     }
 
     public static RecordingOwnedFile borrowInput(Context context,String account,String id,
             String binding,boolean video,long budget,int originalAccountDescriptor,long expectedBytes) throws IOException {
-        if(context==null)throw new IOException("Missing recording context");
-        return new RecordingOwnedFile(context,account,id,binding,video,budget,
-            originalAccountDescriptor,true,expectedBytes);
+        return borrowInput(context, account, id, binding, video, budget,
+                originalAccountDescriptor, expectedBytes, false);
+    }
+
+    public static RecordingOwnedFile borrowInput(Context context, String account, String id,
+            String binding, boolean video, long budget, int originalAccountDescriptor,
+            long expectedBytes, boolean voiceMemo) throws IOException {
+        if (context == null || video && voiceMemo) throw new IOException("Invalid recording read purpose");
+        return new RecordingOwnedFile(context, account, id, binding, video, budget,
+                originalAccountDescriptor, true, voiceMemo, expectedBytes);
     }
 
     /** Positional bounded IO only; caller owns its separate reader admission. */
@@ -131,9 +146,9 @@ public final class RecordingOwnedFile implements RecordingFragmentChannel.Physic
 
     private static native int nativePageSize();
     private native void nativeBorrow(String root, String account, String id, String binding,
-                                     boolean video, long budget, int borrowed) throws IOException;
+                                     boolean video, long budget, int borrowed, boolean voiceMemo) throws IOException;
     private native void nativeBorrowInput(String root,String account,String id,String binding,
-        boolean video,long budget,int borrowed,long expectedBytes) throws IOException;
+        boolean video,long budget,int borrowed,boolean voiceMemo,long expectedBytes) throws IOException;
     private native int nativeRead(long at,byte[] bytes,int offset,int count) throws IOException;
     private native void nativePrepare(String path) throws IOException;
     private native long nativeValue(boolean size) throws IOException;

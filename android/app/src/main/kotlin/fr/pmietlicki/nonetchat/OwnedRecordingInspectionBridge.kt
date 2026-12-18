@@ -12,7 +12,7 @@ import java.util.concurrent.CompletableFuture
 
 /** The indexed original read job outlives a detached Flutter engine. */
 internal class OwnedRecordingInspectionBridge(private val context: Context) {
-    private class Entry(val key: OwnedRecordingReadKey) {
+    private class Entry(val key: OwnedRecordingReadKey, val recoverMemo: Boolean = false) {
         var intent: OwnedRecordingReadIntent? = null
         var job: RecordingInspectionJob? = null
         var opening: CompletableFuture<RecordingInspectionJob.State>? = null
@@ -31,13 +31,21 @@ internal class OwnedRecordingInspectionBridge(private val context: Context) {
             "failed" to (entry.failed || native?.failed == true))
         val media = native?.media
         if (entry.failed || native?.released != true || native.failed || media == null || native.sha256 == null) return proof
-        return proof + mapOf("codec" to "audio/mp4a-latm", "bytes" to media.bytes,
+        val metadata = proof + mapOf("codec" to "audio/mp4a-latm", "bytes" to media.bytes,
             "durationUs" to media.durationUs, "sampleRate" to media.sampleRate, "channels" to media.channels,
             "firstSampleUs" to media.firstSampleUs, "secondSampleUs" to media.secondSampleUs,
-            "endSampleUs" to media.endSampleUs, "sha256" to native.sha256) +
-            if (entry.key.video) mapOf("videoCodec" to "video/avc", "videoFrames" to media.videoFrames,
-                "firstFrameUs" to media.firstFrameUs, "secondFrameUs" to media.secondFrameUs,
-                "endFrameUs" to media.endFrameUs, "width" to media.width, "height" to media.height) else emptyMap()
+            "endSampleUs" to media.endSampleUs, "sha256" to native.sha256)
+        val recovery = native.memoRecovery
+        if (recovery != null) return metadata + mapOf(
+            "sourceBytes" to recovery.sourceBytes,
+            "recoveredSha256" to recovery.sha256,
+            "durationOffsets" to recovery.durationOffsets(),
+            "durationBytes" to recovery.durationBytes(),
+        )
+        if (entry.key.video) return metadata + mapOf("videoCodec" to "video/avc", "videoFrames" to media.videoFrames,
+            "firstFrameUs" to media.firstFrameUs, "secondFrameUs" to media.secondFrameUs,
+            "endFrameUs" to media.endFrameUs, "width" to media.width, "height" to media.height)
+        return metadata
     }
     private fun reject(result: MethodChannel.Result, proof: Map<String, Any?>? = null) {
         if (attached) result.error("INVALID_RECORDING", "Original closed recording unavailable", proof)
@@ -84,7 +92,8 @@ internal class OwnedRecordingInspectionBridge(private val context: Context) {
         val key = try { OwnedRecordingReadKey.parse(arguments ?: error("Missing original read binding")) }
             catch (_: Exception) { reject(result); return true }
         when (call.method) {
-            "nonetAndroidInspectMedia" -> start(key, arguments!!, result)
+            "nonetAndroidInspectMedia" -> start(key, arguments!!, recoverMemo = false, result)
+            "nonetAndroidInspectMemoPrefix" -> start(key, arguments!!, recoverMemo = true, result)
             "nonetAndroidInspectStop" -> {
                 val entry = active?.takeIf { it.key == key } ?: lastClosed?.takeIf { it.key == key }
                 if (entry == null) reject(result)
@@ -95,32 +104,40 @@ internal class OwnedRecordingInspectionBridge(private val context: Context) {
         }
         return true
     }
-    private fun start(key: OwnedRecordingReadKey, arguments: Map<*, *>, result: MethodChannel.Result) {
+    private fun matches(entry: Entry, arguments: Map<*, *>, recoverMemo: Boolean): Boolean =
+        entry.recoverMemo == recoverMemo &&
+            try { entry.intent == OwnedRecordingReadIntent.parse(arguments) } catch (_: Exception) { false }
+
+    private fun start(key: OwnedRecordingReadKey, arguments: Map<*, *>, recoverMemo: Boolean,
+                      result: MethodChannel.Result) {
         lastClosed?.takeIf { it.key == key }?.let { entry ->
-            val same = try { entry.intent == OwnedRecordingReadIntent.parse(arguments) } catch (_: Exception) { false }
-            if (same && entry.terminal?.get("failed") == false) result.success(state(entry))
-            else reject(result, state(entry))
+            if (matches(entry, arguments, recoverMemo) && entry.terminal?.get("failed") == false) {
+                result.success(state(entry))
+            } else {
+                reject(result, key.fields() + mapOf("released" to true, "failed" to true))
+            }
             return
         }
         active?.let { entry ->
-            val same = try { entry.key == key && entry.intent == OwnedRecordingReadIntent.parse(arguments) }
-                catch (_: Exception) { false }
+            val same = entry.key == key && matches(entry, arguments, recoverMemo)
             if (same && entry.opening != null) observe(entry, entry.opening!!, result)
             else if (entry.key.file != key.file) reject(result, noAcquisition(Entry(key)))
             else reject(result)
             return
         }
-        val entry = Entry(key)
+        val entry = Entry(key, recoverMemo)
         active = entry
         synchronized(retained) { retained[this] = Unit } // Before even the synchronous descriptor loan.
         try {
             val intent = OwnedRecordingReadIntent.parse(arguments)
+            require(!recoverMemo || intent.voiceMemo && !key.video)
             entry.intent = intent
-            val job = RecordingInspectionJob(intent.path, intent.bytes, key.video, intent.hash())
+            val job = if (recoverMemo) RecordingInspectionJob.recoverVoiceMemo(intent.path, intent.bytes, intent.hash())
+                else RecordingInspectionJob(intent.path, intent.bytes, key.video, intent.hash())
             entry.job = job
             val opening = job.begin {
                 RecordingOwnedFile.borrowInput(context, intent.account, key.file, intent.binding,
-                    key.video, intent.budget, intent.descriptor, intent.bytes)
+                    key.video, intent.budget, intent.descriptor, intent.bytes, intent.voiceMemo)
             }
             entry.opening = opening
             observe(entry, opening, result)

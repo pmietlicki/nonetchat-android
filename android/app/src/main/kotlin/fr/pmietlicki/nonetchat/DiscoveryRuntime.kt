@@ -79,7 +79,7 @@ internal object DiscoveryRuntime {
         created.plugins.add(DiscoveryPlugin(onEligibilityRevoked = {
             aware.stopForPolicy()
             hotspot.stopForPolicy()
-            localMedia.stopForPolicy()
+            localMedia.stopForPolicy(includeVoiceMemo = false)
             talkie.retire()
             finding.stopForPolicy()
         }))

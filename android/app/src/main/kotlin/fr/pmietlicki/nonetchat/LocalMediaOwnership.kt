@@ -6,10 +6,15 @@ package fr.pmietlicki.nonetchat
  * only confirm a presentation after startForeground actually succeeds. */
 internal class LocalMediaOwnership(
     private val now: () -> Long,
-    private val allowed: () -> Boolean,
+    private val allowed: (Role) -> Boolean,
     private val visible: () -> Boolean,
 ) {
-    enum class Role { MONITOR, LISTENER }
+    enum class Role(val usesMicrophone: Boolean) {
+        MONITOR(true), LISTENER(false), VOICE_MEMO(true);
+
+        val notificationChannelId: String
+            get() = if (this == VOICE_MEMO) "nonetchat_voice_memos_v1" else "nonetchat_local_media_v1"
+    }
     enum class RecordingKind { AUDIO, AUDIO_VIDEO }
     class Claim internal constructor(
         val token: String,
@@ -45,7 +50,7 @@ internal class LocalMediaOwnership(
     private var owner: Claim? = null
 
     fun reserve(token: String, account: String, role: Role, camera: Boolean = false): Claim? {
-        if (owner != null || !allowed() || !visible() ||
+        if (owner != null || !allowed(role) || !visible() ||
             (camera && role != Role.MONITOR) ||
             !Regex("^[A-Za-z0-9_-]{24}$").matches(token) ||
             account.isBlank() || account.length > 256) return null
@@ -54,7 +59,7 @@ internal class LocalMediaOwnership(
 
     fun current(claim: Claim): Boolean {
         if (owner !== claim || claim.released || claim.retired) return false
-        if (!allowed() || (!claim.active &&
+        if (!allowed(claim.role) || (!claim.active &&
             (!visible() || now() - claim.issuedAt >= START_BUDGET_MS))) {
             claim.retired = true
             return false
@@ -72,7 +77,7 @@ internal class LocalMediaOwnership(
      * calls it, still visible, after a fresh gesture and confirmed indicator.
      * LISTENER can never pass this check or acquire a microphone capability. */
     fun mayCapture(claim: Claim): Boolean =
-        current(claim) && claim.presented && claim.role == Role.MONITOR &&
+        current(claim) && claim.presented && claim.role.usesMicrophone &&
             !claim.active && !claim.acquiring
 
     fun reserveCapture(claim: Claim): Boolean {
@@ -83,7 +88,7 @@ internal class LocalMediaOwnership(
 
     fun activated(claim: Claim): Boolean {
         if (!current(claim) || !claim.presented || claim.active ||
-            (claim.role == Role.MONITOR && !claim.acquiring)) return false
+            (claim.role.usesMicrophone && !claim.acquiring)) return false
         claim.active = true
         claim.acquiring = false
         return true
@@ -93,7 +98,7 @@ internal class LocalMediaOwnership(
      * A parent starts from its visible page; an already active monitor can
      * disclose the parent's recording while its screen is asleep. */
     fun reserveRecording(claim: Claim, token: String, kind: RecordingKind = RecordingKind.AUDIO): Boolean {
-        if (!current(claim) || !claim.active || !claim.presented ||
+        if (!current(claim) || !claim.active || !claim.presented || claim.role == Role.VOICE_MEMO ||
             (claim.role == Role.LISTENER && !visible()) ||
             !Regex("^[A-Za-z0-9_-]{24}$").matches(token) ||
             (claim.recordingToken != null && (claim.recordingToken != token || claim.recordingKind != kind))) return false

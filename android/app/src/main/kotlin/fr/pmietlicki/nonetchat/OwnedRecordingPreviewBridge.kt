@@ -94,7 +94,7 @@ internal class OwnedRecordingPreviewBridge(
         if (!ready) return proof
         return proof + mapOf("bytes" to media.bytes, "sha256" to native.sha256,
             "durationUs" to player.durationUs, "seekLimitUs" to player.seekLimitUs,
-            "positionUs" to player.positionUs) +
+            "positionUs" to player.positionUs, "ratePercent" to player.ratePercent) +
             if (entry.key.video) mapOf("textureId" to native.textureId, "width" to media.width, "height" to media.height)
             else emptyMap()
     }
@@ -140,7 +140,7 @@ internal class OwnedRecordingPreviewBridge(
         if (!call.method.startsWith("nonetAndroidPreview")) return false
         check(Looper.myLooper() === Looper.getMainLooper())
         if (call.method == "nonetAndroidPreviewCapabilities") {
-            if (attached) result.success(3) // Audio/video bits; no file, player or surface acquired.
+            if (attached) result.success(7) // Audio, video and audio rate; no original acquired.
             return true
         }
         if (!attached) return true
@@ -164,6 +164,11 @@ internal class OwnedRecordingPreviewBridge(
                 "nonetAndroidPreviewPause" -> result.success(state(entry, session.pause()))
                 "nonetAndroidPreviewSeek" -> observe(entry,
                     session.seek(OwnedRecordingReadIntent.integer(arguments!!, "positionUs")), result)
+                "nonetAndroidPreviewRate" -> {
+                    val percent = OwnedRecordingReadIntent.integer(arguments!!, "ratePercent")
+                    require(percent in 50L..200L)
+                    observe(entry, session.setRate(percent.toInt()), result)
+                }
                 else -> result.notImplemented()
             }
         } catch (_: Throwable) {
@@ -199,7 +204,7 @@ internal class OwnedRecordingPreviewBridge(
             entry.session = session
             val opening = session.begin {
                 RecordingOwnedFile.borrowInput(context, file.account, key.file, file.binding,
-                    key.video, file.budget, file.descriptor, file.bytes)
+                    key.video, file.budget, file.descriptor, file.bytes, file.voiceMemo)
             }
             entry.opening = opening
             observe(entry, opening, result)

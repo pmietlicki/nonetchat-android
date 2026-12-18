@@ -21,7 +21,7 @@ internal data class OwnedRecordingReadKey(val nonce: String, val file: String, v
 
 internal data class OwnedRecordingReadIntent(
     val path: String, val account: String, val binding: String, val budget: Long,
-    val descriptor: Int, val bytes: Long, val sha256: String,
+    val descriptor: Int, val bytes: Long, val sha256: String, val voiceMemo: Boolean,
 ) {
     fun hash(): ByteArray = ByteArray(32) { sha256.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
     companion object {
@@ -45,8 +45,10 @@ internal data class OwnedRecordingReadIntent(
             val bytes = integer(values, "bytes")
             val descriptor = integer(values, "fileLock")
             require(budget in 1..2000000000L && bytes in 1..budget && descriptor in 0..Int.MAX_VALUE.toLong())
+            val voiceMemo = values.containsKey("filePurpose")
+            require(!voiceMemo || values["filePurpose"] == "voiceMemo")
             return OwnedRecordingReadIntent(path, digest(values, "fileAccount"), digest(values, "fileBinding"),
-                budget, descriptor.toInt(), bytes, digest(values, "sha256"))
+                budget, descriptor.toInt(), bytes, digest(values, "sha256"), voiceMemo)
         }
     }
 }

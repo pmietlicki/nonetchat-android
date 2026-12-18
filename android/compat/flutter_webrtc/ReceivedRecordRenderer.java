@@ -1,5 +1,6 @@
 package com.cloudwebrtc.webrtc.record;
 
+import android.os.SystemClock;
 import org.webrtc.AudioTrackSink;
 import org.webrtc.EglBase;
 import org.webrtc.VideoFrame;
@@ -14,11 +15,19 @@ public final class ReceivedRecordRenderer implements AudioTrackSink, VideoSink {
     private final RecordingCaptureBudget encoded = RecordingCaptureBudget.encoded();
 
     public ReceivedRecordRenderer() {
-        renderer = new VideoFileRenderer();
+        this(new VideoFileRenderer());
     }
 
     ReceivedRecordRenderer(LongSupplier clock) {
-        renderer = new VideoFileRenderer(clock);
+        this(new VideoFileRenderer(clock));
+    }
+
+    private ReceivedRecordRenderer(VideoFileRenderer renderer) {
+        this.renderer = renderer;
+    }
+
+    public static ReceivedRecordRenderer forVoiceMemo() {
+        return new ReceivedRecordRenderer(new VideoFileRenderer(SystemClock::elapsedRealtimeNanos, 64_000));
     }
 
     public void initialize(RecordingMuxer muxer, EglBase.Context context, boolean video) {
@@ -41,6 +50,10 @@ public final class ReceivedRecordRenderer implements AudioTrackSink, VideoSink {
     @Override
     public void onData(
             ByteBuffer data, int bits, int rate, int channels, int frames, long senderCaptureMs) {
+        submitPcm(data, bits, rate, channels, frames);
+    }
+
+    public void submitPcm(ByteBuffer data, int bits, int rate, int channels, int frames) {
         renderer.onAudioTrackData(data, bits, rate, channels, frames);
     }
 

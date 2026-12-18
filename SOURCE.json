@@ -7,7 +7,7 @@
     },
     "android/app/build.gradle": {
       "sha256": "676d15f4ad55b8bfb48457252d01d53d74f6f50ac8e00e3a7904c3e6d56043b0",
-      "sourceSha256": "307a17566524a67f9da6612b1dbee60455749fd5ee72eaaef9510ce3f939ef8a",
+      "sourceSha256": "f434c540779cf0114d25e48eb6ac87be086dce16b9d8058bb193700a0c4885e7",
       "transform": "unsigned-android"
     },
     "android/app/proguard-rules.pro": {
@@ -31,18 +31,18 @@
       "transform": "copy"
     },
     "android/app/src/main/cpp/recording_file.c": {
-      "sha256": "ca2e575639ce30ad4bb90ace7dd255aed38adc4c4d1cabdaecd820d19b75c91b",
-      "sourceSha256": "ca2e575639ce30ad4bb90ace7dd255aed38adc4c4d1cabdaecd820d19b75c91b",
+      "sha256": "f1714ca992ca53f83580e966e609b95ee04995736cb666c68ee5a2ca41a2d635",
+      "sourceSha256": "f1714ca992ca53f83580e966e609b95ee04995736cb666c68ee5a2ca41a2d635",
       "transform": "copy"
     },
     "android/app/src/main/cpp/recording_file.h": {
-      "sha256": "ab6255e73a528c92e74e1713c59d150eddded40cf2e81ec00a05a29195cd2c81",
-      "sourceSha256": "ab6255e73a528c92e74e1713c59d150eddded40cf2e81ec00a05a29195cd2c81",
+      "sha256": "909ca132ed091979aff098bdf23e69f68214ea4ffcfa24e0f953c3f6180a6d84",
+      "sourceSha256": "909ca132ed091979aff098bdf23e69f68214ea4ffcfa24e0f953c3f6180a6d84",
       "transform": "copy"
     },
     "android/app/src/main/cpp/recording_file_jni.c": {
-      "sha256": "0b3e54a75306f355f6b69d759a0b256a971eb789f88f2eae0dfc397ab20cab68",
-      "sourceSha256": "0b3e54a75306f355f6b69d759a0b256a971eb789f88f2eae0dfc397ab20cab68",
+      "sha256": "f0cdf5897271ed5103479181b86801663f0eacdd97008593db9bc4b28a889851",
+      "sourceSha256": "f0cdf5897271ed5103479181b86801663f0eacdd97008593db9bc4b28a889851",
       "transform": "copy"
     },
     "android/app/src/main/java/fr/pmietlicki/nonetchat/MainActivity.kt": {
@@ -56,13 +56,13 @@
       "transform": "copy"
     },
     "android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingClosedFragmentReader.java": {
-      "sha256": "24300d6e2775d5f56b2976f6b9bb052d920625e4bb6b5ffeb0dbf03ae0a08bc1",
-      "sourceSha256": "24300d6e2775d5f56b2976f6b9bb052d920625e4bb6b5ffeb0dbf03ae0a08bc1",
+      "sha256": "479732d6a0bb492d4e1369136afcce595f9d1a88f03b994509fdeb34a6f20e66",
+      "sourceSha256": "479732d6a0bb492d4e1369136afcce595f9d1a88f03b994509fdeb34a6f20e66",
       "transform": "copy"
     },
     "android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingClosedMp4Header.java": {
-      "sha256": "d8af78413ddd283fffc704660e386f6e0fc733b19a696f628fc701cafab1310d",
-      "sourceSha256": "d8af78413ddd283fffc704660e386f6e0fc733b19a696f628fc701cafab1310d",
+      "sha256": "bfe42d82d9cee440a8ca34984c215dbc7bd4adc19a5d9d15923ff6b3c8fd1578",
+      "sourceSha256": "bfe42d82d9cee440a8ca34984c215dbc7bd4adc19a5d9d15923ff6b3c8fd1578",
       "transform": "copy"
     },
     "android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingFileHash.java": {
@@ -86,8 +86,8 @@
       "transform": "copy"
     },
     "android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingInspectionJob.java": {
-      "sha256": "356d3c07669149c4146dd95df184570f7ec37c1532ec72aa52b667cf0ebe7846",
-      "sourceSha256": "356d3c07669149c4146dd95df184570f7ec37c1532ec72aa52b667cf0ebe7846",
+      "sha256": "6913bbb171e118628bae1e316a4196c95a59a50c66b2f301e52253c84119fe5b",
+      "sourceSha256": "6913bbb171e118628bae1e316a4196c95a59a50c66b2f301e52253c84119fe5b",
       "transform": "copy"
     },
     "android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingMediaInspection.java": {
@@ -111,8 +111,8 @@
       "transform": "copy"
     },
     "android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingOwnedFile.java": {
-      "sha256": "557e097c7e0b3ce8102f7989a6e2255e652daa27dc9129145d8671123f881252",
-      "sourceSha256": "557e097c7e0b3ce8102f7989a6e2255e652daa27dc9129145d8671123f881252",
+      "sha256": "900dfe72271b4a56493fc02f2cdd9cbe14c0d7f8904e2e08aad84d338ab5dac9",
+      "sourceSha256": "900dfe72271b4a56493fc02f2cdd9cbe14c0d7f8904e2e08aad84d338ab5dac9",
       "transform": "copy"
     },
     "android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingPreviewDataSources.java": {
@@ -121,8 +121,8 @@
       "transform": "copy"
     },
     "android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingPreviewPlayer.java": {
-      "sha256": "31b71407e5fc6fa394915418fcd3fcd8d902cb6945fd15c8d6514ef4aee75ff1",
-      "sourceSha256": "31b71407e5fc6fa394915418fcd3fcd8d902cb6945fd15c8d6514ef4aee75ff1",
+      "sha256": "86d22b8f3b5bd37c8d93afac229930b1edcbc4956d23d040c481a004f44f7475",
+      "sourceSha256": "86d22b8f3b5bd37c8d93afac229930b1edcbc4956d23d040c481a004f44f7475",
       "transform": "copy"
     },
     "android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingPreviewRenderer.java": {
@@ -136,8 +136,8 @@
       "transform": "copy"
     },
     "android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingPreviewSession.java": {
-      "sha256": "97113a9c149d48d9e934fe92c5ded11212895ebf664d91033fe1c96cec60f3b7",
-      "sourceSha256": "97113a9c149d48d9e934fe92c5ded11212895ebf664d91033fe1c96cec60f3b7",
+      "sha256": "0e2e59ad806a5e6165fbc5fc3c5993e02f37155b47b390b2a21aaac48033d99f",
+      "sourceSha256": "0e2e59ad806a5e6165fbc5fc3c5993e02f37155b47b390b2a21aaac48033d99f",
       "transform": "copy"
     },
     "android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/RecordingPreviewTexture.java": {
@@ -153,6 +153,21 @@
     "android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/SelectedRecordingProgram.java": {
       "sha256": "195ae9a4a32dbc63b129733674c3c38c95492c64e86cbdca84760b105b419a83",
       "sourceSha256": "195ae9a4a32dbc63b129733674c3c38c95492c64e86cbdca84760b105b419a83",
+      "transform": "copy"
+    },
+    "android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/VoiceMemoFileEncoder.java": {
+      "sha256": "4dd189ed7f91d618b406c4be4bff403d730566dcb6e38d9402c332e64050096e",
+      "sourceSha256": "4dd189ed7f91d618b406c4be4bff403d730566dcb6e38d9402c332e64050096e",
+      "transform": "copy"
+    },
+    "android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/VoiceMemoMicrophone.java": {
+      "sha256": "6e1ea31c929df93a0f00cc02d267baf377c76ed3c315da6047f3dddf219a715c",
+      "sourceSha256": "6e1ea31c929df93a0f00cc02d267baf377c76ed3c315da6047f3dddf219a715c",
+      "transform": "copy"
+    },
+    "android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/VoiceMemoNativeProgram.java": {
+      "sha256": "d3ba5626f147ccccf7b71d302aee2039c53ee6a970558bd70d112fb18905290e",
+      "sourceSha256": "d3ba5626f147ccccf7b71d302aee2039c53ee6a970558bd70d112fb18905290e",
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/AndroidInstalledPackageRead.kt": {
@@ -201,8 +216,8 @@
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/DiscoveryPlugin.kt": {
-      "sha256": "ed56f59381559f6e8c0a40c55da6b3e11400790b9709c593d9a6e9da01c90550",
-      "sourceSha256": "ed56f59381559f6e8c0a40c55da6b3e11400790b9709c593d9a6e9da01c90550",
+      "sha256": "4b5b87e13802a824ff6417b0c992d2be5eb5d31b30d121a8c6db03d9518b7c94",
+      "sourceSha256": "4b5b87e13802a824ff6417b0c992d2be5eb5d31b30d121a8c6db03d9518b7c94",
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/DiscoveryReceiver.kt": {
@@ -211,8 +226,8 @@
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/DiscoveryRuntime.kt": {
-      "sha256": "b706db7ce1ca14a2c48c7fa750f90412e4b07979ee5a6dfeee6742a1eca42e36",
-      "sourceSha256": "b706db7ce1ca14a2c48c7fa750f90412e4b07979ee5a6dfeee6742a1eca42e36",
+      "sha256": "5b1d749cb26df8511afa10b8d357c6d7568e608eecd4386fc1941a88889359d6",
+      "sourceSha256": "5b1d749cb26df8511afa10b8d357c6d7568e608eecd4386fc1941a88889359d6",
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/DiscoveryService.kt": {
@@ -221,8 +236,8 @@
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/DiscoverySettings.kt": {
-      "sha256": "d3592671e9b77ad7abef9b3ffa5a5df759cdf6e32e40bd7a0349ea7d7f8a4357",
-      "sourceSha256": "d3592671e9b77ad7abef9b3ffa5a5df759cdf6e32e40bd7a0349ea7d7f8a4357",
+      "sha256": "ed00767e09f2c7586610a9d18601211f780b252841a35b8cc91538e71641789a",
+      "sourceSha256": "ed00767e09f2c7586610a9d18601211f780b252841a35b8cc91538e71641789a",
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/FindingAndroidRevocationFiles.kt": {
@@ -396,18 +411,18 @@
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/LocalMediaOwnership.kt": {
-      "sha256": "7e3478666d12416f38fd6cc976886e38b273265de72eb199de73085c1bef60f0",
-      "sourceSha256": "7e3478666d12416f38fd6cc976886e38b273265de72eb199de73085c1bef60f0",
+      "sha256": "6d7ea8c4334b01dcd3c2d4dd861931872424ad8539eb9b5997b1d8f536956b8d",
+      "sourceSha256": "6d7ea8c4334b01dcd3c2d4dd861931872424ad8539eb9b5997b1d8f536956b8d",
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/LocalMediaPlugin.kt": {
-      "sha256": "0ebc7cd7ff2ce2440ca4c199eb5144b1546aaa6b485a3f71882158d62feed982",
-      "sourceSha256": "0ebc7cd7ff2ce2440ca4c199eb5144b1546aaa6b485a3f71882158d62feed982",
+      "sha256": "e134de40e6f88bcd452b38640d3a808a6c1709159e7cc13458943520a3177522",
+      "sourceSha256": "e134de40e6f88bcd452b38640d3a808a6c1709159e7cc13458943520a3177522",
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/LocalMediaService.kt": {
-      "sha256": "7af459d30b0e2dd3e55f7e8cdd3e4864f0c6238e23460aa641cc866a4783e304",
-      "sourceSha256": "7af459d30b0e2dd3e55f7e8cdd3e4864f0c6238e23460aa641cc866a4783e304",
+      "sha256": "8854c1cf63ddcac94bbe7bf8c974e6b317da7efa7023df012db233bc52db6176",
+      "sourceSha256": "8854c1cf63ddcac94bbe7bf8c974e6b317da7efa7023df012db233bc52db6176",
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/LocalNotificationReadback.kt": {
@@ -436,23 +451,23 @@
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/OwnedRecordingInspectionBridge.kt": {
-      "sha256": "391e8a37849bc74d454b4f5fc5315f1ee34fbe0e8fe698fbd5d3c8655f29234e",
-      "sourceSha256": "391e8a37849bc74d454b4f5fc5315f1ee34fbe0e8fe698fbd5d3c8655f29234e",
+      "sha256": "922e1330fff7bafdfb5b21779a6ab443e25cd00cdd57eb81b5401234e431d2ef",
+      "sourceSha256": "922e1330fff7bafdfb5b21779a6ab443e25cd00cdd57eb81b5401234e431d2ef",
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/OwnedRecordingPreviewBridge.kt": {
-      "sha256": "ded44fe35d557895c694a9609acee0b1e522f9ce095018bafefcbd153f66d1c7",
-      "sourceSha256": "ded44fe35d557895c694a9609acee0b1e522f9ce095018bafefcbd153f66d1c7",
+      "sha256": "70e06d270b98321934d24aee187511bba16dcf7cf0898ed7458d467455a1d5f3",
+      "sourceSha256": "70e06d270b98321934d24aee187511bba16dcf7cf0898ed7458d467455a1d5f3",
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/OwnedRecordingReadIntent.kt": {
-      "sha256": "4de5140f0fe25d052499763c91953a452b932c61fb6467d35b72210d16435ab8",
-      "sourceSha256": "4de5140f0fe25d052499763c91953a452b932c61fb6467d35b72210d16435ab8",
+      "sha256": "0c4984773aa0c81a4ccac2f2e0b067bc593a5baf193fcc26afd7a10a46f0541e",
+      "sourceSha256": "0c4984773aa0c81a4ccac2f2e0b067bc593a5baf193fcc26afd7a10a46f0541e",
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/PhoneNotifications.kt": {
-      "sha256": "41ed9e1298007c021daf5fad0181abfc7201d38699b4618462de4cc77a513d5c",
-      "sourceSha256": "41ed9e1298007c021daf5fad0181abfc7201d38699b4618462de4cc77a513d5c",
+      "sha256": "835b82c617e278f60fa80717918c2c83024d789f1731a27d3c0a48c2a89727e6",
+      "sourceSha256": "835b82c617e278f60fa80717918c2c83024d789f1731a27d3c0a48c2a89727e6",
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/ReceivedRecordingBridge.kt": {
@@ -478,6 +493,11 @@
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/TranslationDownloadPlugin.kt": {
       "sha256": "04e0ac8071a70faf248ef65ec71c598b3414e710420b1a845a09c4d5efdef2dd",
       "sourceSha256": "04e0ac8071a70faf248ef65ec71c598b3414e710420b1a845a09c4d5efdef2dd",
+      "transform": "copy"
+    },
+    "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/VoiceMemoPresentation.kt": {
+      "sha256": "67563dd3958dc496bf022be462fe3779108c04036dbbde5421bd3dd7c069e01f",
+      "sourceSha256": "67563dd3958dc496bf022be462fe3779108c04036dbbde5421bd3dd7c069e01f",
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/WifiAwarePlugin.kt": {
@@ -606,8 +626,8 @@
       "transform": "copy"
     },
     "android/app/src/wear/kotlin/fr/pmietlicki/nonetchat/WearRuntime.kt": {
-      "sha256": "b782ca5376bc3d92efea0e5c0462d3ff4047dcafb01a7ca0f5438c0b1987eff9",
-      "sourceSha256": "b782ca5376bc3d92efea0e5c0462d3ff4047dcafb01a7ca0f5438c0b1987eff9",
+      "sha256": "5e6e65ce317dc29b1c3c302bc58eaf479edef9400d852f5ca51831eddedd7b88",
+      "sourceSha256": "5e6e65ce317dc29b1c3c302bc58eaf479edef9400d852f5ca51831eddedd7b88",
       "transform": "copy"
     },
     "android/app/src/wearDebug/AndroidManifest.xml": {
@@ -661,8 +681,8 @@
       "transform": "copy"
     },
     "android/compat/flutter_webrtc/ReceivedRecordRenderer.java": {
-      "sha256": "604b4f0b5b65612fee3539c325074929c6cf4949fa754b12afec65f18dca58dd",
-      "sourceSha256": "604b4f0b5b65612fee3539c325074929c6cf4949fa754b12afec65f18dca58dd",
+      "sha256": "faca41b31f94ba9304aeb1f8b752dc2d70854b033c353154a7ac89a32ff3abe7",
+      "sourceSha256": "faca41b31f94ba9304aeb1f8b752dc2d70854b033c353154a7ac89a32ff3abe7",
       "transform": "copy"
     },
     "android/compat/flutter_webrtc/RecorderStop.java.inc": {
@@ -731,8 +751,8 @@
       "transform": "copy"
     },
     "android/compat/flutter_webrtc/VideoFileRenderer.java": {
-      "sha256": "d34b118d47d64d191a8527d0b758c49e248e6a6f12a919e1e7ca9781ca485b60",
-      "sourceSha256": "d34b118d47d64d191a8527d0b758c49e248e6a6f12a919e1e7ca9781ca485b60",
+      "sha256": "ac47ea91b9c82f13d69668489fbff4ca7084911f81d22ffaf2832a61644055b2",
+      "sourceSha256": "ac47ea91b9c82f13d69668489fbff4ca7084911f81d22ffaf2832a61644055b2",
       "transform": "copy"
     },
     "android/compat/flutter_webrtc/android-artifact.properties": {
@@ -1228,6 +1248,6 @@
   },
   "platform": "android",
   "schema": 1,
-  "sourceRevision": "f41d19199939c41d435e8b484c5bb20f4f083362",
-  "version": "0.5.0"
+  "sourceRevision": "1f80631b7775fcfdb7454a6b9b135e0bea86e6e7",
+  "version": "0.5.1"
 }

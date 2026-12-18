@@ -25,6 +25,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.dart.DartExecutor
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import io.flutter.plugin.common.StandardMethodCodec
 import io.flutter.plugins.sharedpreferences.SharedPreferencesPlugin
 import java.util.UUID
 
@@ -72,7 +73,23 @@ internal object WearRuntime {
             add(SqflitePlugin())
             add(UniversalBlePlugin())
         }
-        channel = MethodChannel(created.dartExecutor.binaryMessenger, CHANNEL)
+        val messenger = created.dartExecutor.binaryMessenger
+        val storageOwner = application
+        MethodChannel(
+            messenger,
+            "com.nonetchat/native_utils",
+            StandardMethodCodec.INSTANCE,
+            messenger.makeBackgroundTaskQueue(),
+        ).setMethodCallHandler { call, result ->
+            if (call.method != "confirmDeferredPrekeyWrite") {
+                result.notImplemented()
+            } else if (engine === created && confirmSecureStorageWrite(storageOwner) && engine === created) {
+                result.success(null)
+            } else {
+                result.error("UNAVAILABLE", "Secure storage unavailable", null)
+            }
+        }
+        channel = MethodChannel(messenger, CHANNEL)
         input = MethodChannel(created.dartExecutor.binaryMessenger, "fr.pmietlicki.nonetchat/wear_input")
         val protection = MethodChannel(created.dartExecutor.binaryMessenger, "fr.pmietlicki.nonetchat/wear_protection")
         fall = WearFallRuntime(application, protection, { activity?.takeIf { eligible } }) { original ->

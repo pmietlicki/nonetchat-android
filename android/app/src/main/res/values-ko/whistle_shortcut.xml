@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whistle_shortcut">호루라기</string>
+    <string name="whistle_shortcut_long">SOS 호루라기</string>
+</resources>

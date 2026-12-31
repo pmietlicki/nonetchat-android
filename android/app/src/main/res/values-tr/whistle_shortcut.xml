@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whistle_shortcut">Düdük</string>
+    <string name="whistle_shortcut_long">SOS Düdük</string>
+</resources>

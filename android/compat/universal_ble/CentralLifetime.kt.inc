@@ -52,7 +52,6 @@
     private fun finishCentralClose(gatt: BluetoothGatt): Boolean {
         val job = centralJob(gatt)
         val outcome: Result<Unit>
-        val replies: List<(Result<Unit>) -> Unit>
         synchronized(job) {
             job.result?.let { return it.isSuccess }
             if (job.inProgress) return false
@@ -63,17 +62,21 @@
         synchronized(job) {
             job.result = outcome // Commit before replies or SDK reentrancy.
             job.inProgress = false
-            replies = job.waiting.toList()
-            job.waiting.clear()
         }
         // A failed close keeps the GATT, registry and job for explicit Retry.
         if (outcome.isSuccess) closingGatts.remove(gatt)
-        job.handler.post {
-            val reported = if (outcome.isSuccess && job.disconnectFailure != null)
-                Result.failure<Unit>(checkNotNull(job.disconnectFailure)) else outcome
-            replies.forEach { reply -> kotlin.runCatching { reply(reported) } }
-        }
+        else job.handler.post { answerCentralClose(job, outcome) }
         return outcome.isSuccess
+    }
+
+    private fun answerCentralClose(job: CentralCloseJob, outcome: Result<Unit>) {
+        val replies = synchronized(job) {
+            job.waiting.toList().also { job.waiting.clear() }
+        }
+        val failure = job.disconnectFailure
+        val reported = if (outcome.isSuccess && failure != null)
+            Result.failure<Unit>(failure) else outcome
+        replies.forEach { reply -> kotlin.runCatching { reply(reported) } }
     }
 
     private fun postCentralDisconnected(gatt: BluetoothGatt, status: Int, wasConnected: Boolean) {
@@ -82,7 +85,6 @@
             if (job.statePosted) return
             job.statePosted = true
         }
-        if (gattRegistry.find(gatt.device.address) !== gatt) return
         job.handler.post {
             try {
                 if (gattRegistry.find(gatt.device.address) === gatt) {
@@ -93,6 +95,9 @@
                 }
             } finally {
                 gattRegistry.remove(gatt) // Identity removal preserves a replacement.
+                // Answer last, as disconnect() does: the caller may connect this
+                // address at once, and connect() refuses one still registered.
+                answerCentralClose(job, Result.success(Unit))
             }
         }
     }

@@ -68,11 +68,13 @@ internal object DiscoveryRuntime {
         val hotspot = LocalHotspotPlugin()
         val localMedia = LocalMediaPlugin()
         val talkie = TalkiePcmPlugin().also { talkieOutput = it }
+        val signals = SosSignalsPlugin()
         val finding = FindingPlugin()
         created.plugins.add(aware)
         created.plugins.add(hotspot)
         created.plugins.add(localMedia)
         created.plugins.add(talkie)
+        created.plugins.add(signals)
         created.plugins.add(finding)
         created.plugins.add(MonitorRecordingMetadataPlugin())
         created.plugins.add(TranslationDownloadPlugin())
@@ -88,6 +90,7 @@ internal object DiscoveryRuntime {
                 localMedia.stopForPolicy()
                 finding.stopForPolicy()
                 talkie.retire()
+                signals.retire()
             }
             override fun onEngineWillDestroy() {
                 if (engine === created) {
@@ -150,6 +153,16 @@ internal object DiscoveryRuntime {
         }, 5000L)
     }
     fun radiosChanged() { channel?.invokeMethod("radiosChanged", null) }
+    fun signalWindowReady(activity: MainActivity) {
+        if (!whistleShortcut.pending(activity.lockWindowIdentity)) return
+        val signals = engine?.plugins?.get(SosSignalsPlugin::class.java) as? SosSignalsPlugin
+        signals?.windowReady(activity)
+    }
+    fun signalWindowLost(activity: Activity) {
+        val signals = engine?.plugins?.get(SosSignalsPlugin::class.java) as? SosSignalsPlugin
+        signals?.windowLost(activity)
+    }
+
     fun talkieWindowLost(activity: Activity) { talkieOutput?.windowLost(activity) }
     fun relayChanged() { channel?.invokeMethod("relayChanged", null) }
     fun backgroundDisabled(stopRevision: Long) {

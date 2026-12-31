@@ -11,6 +11,7 @@ def original = ble.projectDir
 def compat = new File(settings.settingsDir, 'compat/universal_ble')
 def source = new File(original, 'src/main/kotlin/com/navideck/universal_ble')
 def expected = [
+    'UniversalBleHelper.kt': '2aaf0b39213952b2130bf7aada35e3170a287c3b3a7a34dafba5396cd25416b2',
     'UniversalBlePlugin.kt': '11886bc8ef2158362334c6acc728d2a2812a099eb740fe3b561abeecf9503c5f',
     'UniversalBlePeripheralPlugin.kt': 'b4ebaa861187ee7153e1f44a9db69bb6ebf2bbdda7570d5f784517d81d6e69b0',
     'UniversalBle.g.kt': '8c2f831aa0256d6c6fbc346f5c88595ac03c9861dea59b104e044678ee84d41e',
@@ -100,6 +101,33 @@ scanner = replaceOnce(scanner,
                 }''')
 scanner = replaceMethod(scanner, '    fun stopScan(callback: ScanCallback) {',
     new File(compat, 'StopScan.kt.inc').getText('UTF-8').stripTrailing())
+// Preserve the SDK's property checks and both Android write overloads.
+// Enclose the submission in one identity-bound reservation for both modes.
+def helper = replaceOnce(texts['UniversalBleHelper.kt'], 'class WriteResultFuture(\n',
+    'class WriteResultFuture(\n    val gatt: BluetoothGatt,\n    val handler: android.os.Handler,\n')
+def writeStart = central.indexOf('            val writeFuture = WriteResultFuture(')
+def submitStart = central.indexOf('            val result = if (Build.VERSION.SDK_INT', writeStart)
+def submitEnd = central.indexOf('            if (result != BluetoothGatt.GATT_SUCCESS)', submitStart)
+def writeEnd = central.indexOf('        } catch (e: FlutterError) {', submitEnd)
+if (writeStart < 0 || submitStart <= writeStart || submitEnd <= submitStart || writeEnd <= submitEnd) {
+    throw new GradleException('Review universal_ble central write submission')
+}
+def submit = replaceOnce(central.substring(submitStart, submitEnd).trim(), 'val result = if (', 'if (')
+central = central.substring(0, writeStart) +
+    '            submitCentralWrite(gatt, gattCharacteristic, callback) {\n                ' +
+    submit.replace('\n', '\n    ') + '\n            }\n' + central.substring(writeEnd)
+central = replaceMethod(central, '    override fun onCharacteristicWrite(\n',
+    new File(compat, 'CentralWrite.kt.inc').getText('UTF-8'))
+def cleanupStart = central.indexOf('        val pendingWrites: List<WriteResultFuture>')
+def cleanupEnd = central.indexOf('        val pendingDescriptorReads:', cleanupStart)
+if (cleanupStart < 0 || cleanupEnd <= cleanupStart) throw new GradleException('Review central write cleanup')
+central = central.substring(0, cleanupStart) + '''        if (gatt != null) {
+            retireCentralWrites(gatt)
+        } else {
+            retireCentralWrites { it.deviceId == deviceId && gattRegistry.find(deviceId) == null }
+        }
+''' + central.substring(cleanupEnd)
+
 // Central events keep the original physical identity through the Handler.
 central = replaceOnce(central, '    private val gattCloseTimeoutMs = 1500L',
     '    private val gattCloseTimeoutMs = 1500L\n' + new File(compat, 'CentralLifetime.kt.inc').getText('UTF-8'))
@@ -141,7 +169,7 @@ central = replaceOnce(central, '''        discoverServicesFutureList.removeAll {
         }''', '        gatt?.let(::retireCentralDiscovery)')
 central = replaceOnce(central,
     '        if (closeGattOnDetach) gattRegistry.snapshot().forEach(::cleanConnection)',
-    '        if (closeGattOnDetach) gattRegistry.snapshot().forEach(::cleanConnection)\n        retireCentralDiscoveries()')
+    '        if (closeGattOnDetach) gattRegistry.snapshot().forEach(::cleanConnection)\n        retireCentralDiscoveries()\n        retireCentralWrites { true }')
 [
     '    private fun cleanConnection(gatt: BluetoothGatt) {': 'CentralCleanConnection.kt.inc',
     '    override fun onConnectionStateChange(\n        gatt: BluetoothGatt,\n        status: Int,\n        newState: Int,\n    ) {': 'CentralConnectionState.kt.inc',
@@ -158,6 +186,24 @@ central = replaceOnce(central,
                     "Original GATT cleanup pending")
             }
         }''')
+// Upstream writes the address and services of every connected device to disk and
+// never removes one: a history of nearby phones that would outlive an erase.
+// Keep it in memory, like Bitchat's BluetoothConnectionTracker, and clear what
+// earlier versions wrote.
+central = replaceMethod(central,
+    '    private fun setCachedServices(deviceId: String, services: List<String>) {',
+    '''    private fun setCachedServices(deviceId: String, services: List<String>) {
+        cachedServicesMap[deviceId] = services
+    }''')
+central = replaceMethod(central,
+    '    private fun getCachedServicesMap(): Map<String, List<String>> {',
+    '''    private fun getCachedServicesMap(): Map<String, List<String>> {
+        context.getSharedPreferences(
+            "com.navideck.universal_ble.services",
+            Context.MODE_PRIVATE
+        ).edit { clear() }
+        return emptyMap()
+    }''')
 // ScanResult.isConnectable exists only from API26; preserve unknown below it.
 central = replaceOnce(central,
     '                        connectable = result.isConnectable',
@@ -302,6 +348,7 @@ def writeChanged = { File target, String text ->
     if (!target.exists() || target.getText('UTF-8') != text) target.setText(text, 'UTF-8')
 }
 def targetSource = new File(destination, 'src/main/kotlin/com/navideck/universal_ble')
+writeChanged(new File(targetSource, 'UniversalBleHelper.kt'), helper)
 writeChanged(new File(targetSource, 'UniversalBlePlugin.kt'), central)
 writeChanged(new File(targetSource, 'UniversalBlePeripheralPlugin.kt'), peripheral)
 writeChanged(new File(targetSource, 'UniversalBle.g.kt'), pigeon)
@@ -323,6 +370,22 @@ def registeredDisconnectFixture = replaceOnce(disconnectFixtureText,
     '        closingGatts(plugin).add(gatt)',
     '        plugin.gattRegistry().put(gatt)\n        closingGatts(plugin).add(gatt)')
 writeChanged(new File(destination, 'src/test/kotlin/com/navideck/universal_ble/DisconnectCloseTest.kt'), registeredDisconnectFixture)
+// The original FIFO assertions exercise a single registered physical client.
+// Give the seeded futures and callbacks that same client and inline Handler.
+def writeFixtureName = 'src/test/kotlin/com/navideck/universal_ble/WriteCompletionTest.kt'
+def writeFixture = new File(original, writeFixtureName).getText('UTF-8').replace('\r\n', '\n')
+if (MessageDigest.getInstance('SHA-256').digest(writeFixture.getBytes('UTF-8')).encodeHex().toString() != 'dcac46442c9bb9d6928f89130a5269573e36457f8512beed04fad9b37729902d') {
+    throw new GradleException('Review universal_ble original write fixture')
+}
+writeFixture = replaceOnce(writeFixture, '    private fun pluginWithInlineHandler()',
+    '    private val owner = mockGatt()\n    private val handler = Mockito.mock(Handler::class.java)\n\n    private fun pluginWithInlineHandler()')
+writeFixture = replaceOnce(writeFixture, '        val handler = Mockito.mock(Handler::class.java)',
+    '        plugin.gattRegistry().put(owner)')
+writeFixture = replaceOnce(writeFixture, '= WriteResultFuture(\n', '= WriteResultFuture(\n        owner, handler,\n')
+writeChanged(new File(destination, writeFixtureName),
+    writeFixture.replace('plugin.onCharacteristicWrite(mockGatt(),', 'plugin.onCharacteristicWrite(owner,'))
+writeChanged(new File(destination, 'src/test/kotlin/com/navideck/universal_ble/CentralWriteTest.kt'),
+    new File(compat, 'CentralWriteTest.kt').getText('UTF-8'))
 writeChanged(new File(destination, 'src/test/kotlin/com/navideck/universal_ble/CentralDiscoveryTest.kt'),
     new File(compat, 'CentralDiscoveryTest.kt').getText('UTF-8'))
 writeChanged(new File(destination, 'src/test/kotlin/com/navideck/universal_ble/ScanStopTest.kt'),

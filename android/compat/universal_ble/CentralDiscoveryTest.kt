@@ -20,6 +20,9 @@ internal class CentralDiscoveryTest {
         val peer = "AA:BB:CC:DD:EE:01"
         val plugin = UniversalBlePlugin()
         private val posted = ArrayDeque<Runnable>()
+        val context: Context = Mockito.mock(Context::class.java)
+        val editor: SharedPreferences.Editor =
+            Mockito.mock(SharedPreferences.Editor::class.java, Mockito.RETURNS_SELF)
 
         init {
             val handler = Mockito.mock(Handler::class.java)
@@ -29,9 +32,7 @@ internal class CentralDiscoveryTest {
             }.`when`(handler).post(any())
             plugin.setField("mainThreadHandler", handler)
 
-            val context = Mockito.mock(Context::class.java)
             val preferences = Mockito.mock(SharedPreferences::class.java)
-            val editor = Mockito.mock(SharedPreferences.Editor::class.java, Mockito.RETURNS_SELF)
             Mockito.`when`(context.getSharedPreferences(anyString(), anyInt())).thenReturn(preferences)
             Mockito.`when`(preferences.edit()).thenReturn(editor)
             plugin.setField("context", context)
@@ -120,5 +121,34 @@ internal class CentralDiscoveryTest {
         bench.drain()
         assertEquals(service.toString(), outcomes.single().getOrThrow().single().uuid)
         Mockito.verify(gatt, Mockito.times(2)).discoverServices()
+    }
+
+    @Test
+    fun addressesOfNearbyDevicesNeverReachTheDisk() {
+        val bench = Bench()
+        val service = UUID(0, 1)
+        val gatt = bench.gatt(bench.peer, service)
+        val results = mutableListOf<Result<List<UniversalBleService>>>()
+        bench.plugin.discoverServices(bench.peer, false, null, results::add)
+        bench.plugin.onServicesDiscovered(gatt, BluetoothGatt.GATT_SUCCESS)
+        bench.drain()
+        assertTrue(results.single().isSuccess)
+        assertEquals(
+            mapOf(bench.peer to listOf(service.toString())),
+            bench.plugin.getField<Map<String, List<String>>>("cachedServicesMap"),
+        )
+        Mockito.verifyNoInteractions(bench.editor)
+    }
+
+    @Test
+    fun startupClearsTheAddressesWrittenByEarlierVersions() {
+        val bench = Bench()
+        val read = UniversalBlePlugin::class.java.getDeclaredMethod("getCachedServicesMap")
+        read.isAccessible = true
+        assertEquals(emptyMap<String, List<String>>(), read.invoke(bench.plugin))
+        Mockito.verify(bench.context)
+            .getSharedPreferences("com.navideck.universal_ble.services", Context.MODE_PRIVATE)
+        Mockito.verify(bench.editor).clear()
+        Mockito.verify(bench.editor).apply()
     }
 }

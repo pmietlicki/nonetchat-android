@@ -9,8 +9,7 @@ import kotlin.math.exp
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/** All calls run under the ring's IO mutex. Never touches a system stream,
- * microphone, camera, WebRTC or another player's routing/volume. */
+/** Static PCM only. The caller serializes its track and owns any system settings. */
 internal interface FindingTrack {
     val state: Int
     val playState: Int
@@ -22,20 +21,28 @@ internal interface FindingTrack {
     fun release()
 }
 
-internal class AndroidFindingTrack(frames: Int = FindingRingPlayer.RATE,
-    usage: Int = AudioAttributes.USAGE_NOTIFICATION_EVENT) : FindingTrack {
+internal class AndroidFindingTrack private constructor(frames: Int, usage: Int, rate: Int) : FindingTrack {
+    constructor() : this(FindingRingPlayer.RATE, AudioAttributes.USAGE_NOTIFICATION_EVENT)
+
+    constructor(frames: Int, usage: Int) : this(
+        frames.also { require(it in 1..FindingRingPlayer.RATE) }, usage, FindingRingPlayer.RATE,
+    )
+
+    companion object {
+        fun whistle() = AndroidFindingTrack(
+            SosWhistlePlayer.FRAMES, AudioAttributes.USAGE_ALARM, SosWhistlePlayer.RATE,
+        )
+    }
+
     private val output = AudioTrack.Builder()
-        .setAudioFormat(AudioFormat.Builder().setSampleRate(FindingRingPlayer.RATE)
+        .setAudioFormat(AudioFormat.Builder().setSampleRate(rate)
             .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
             .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
         .setAudioAttributes(AudioAttributes.Builder()
             .setUsage(usage)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
         .setTransferMode(AudioTrack.MODE_STATIC)
-        .setBufferSizeInBytes(run {
-            require(frames in 1..FindingRingPlayer.RATE)
-            frames * 2
-        }).build()
+        .setBufferSizeInBytes(frames * 2).build()
     override val state get() = output.state
     override val playState get() = output.playState
     override fun write(pcm: ShortArray) = output.write(pcm, 0, pcm.size)

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="whistle"
+        android:enabled="true"
+        android:icon="@drawable/ic_whistle_shortcut"
+        android:shortcutShortLabel="@string/whistle_shortcut"
+        android:shortcutLongLabel="@string/whistle_shortcut_long">
+        <intent
+            android:action="fr.pmietlicki.nonetchat.whistle"
+            android:targetPackage="fr.pmietlicki.nonetchat"
+            android:targetClass="fr.pmietlicki.nonetchat.WhistleShortcutActivity" />
+    </shortcut>
+</shortcuts>

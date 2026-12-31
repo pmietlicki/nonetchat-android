@@ -24,6 +24,9 @@
         val close = centralClose
         if (close == null) done(Result.failure(IllegalStateException("Central unavailable")))
         else close(device, done)
+    }, peripheralRelease = { address ->
+        synchronized(bluetoothDevicesMap) { bluetoothDevicesMap[address] }
+            ?.let(notificationGate::release)
     }, serviceOrigin = { _ ->
         val epoch = radioEpoch.capture()
         val server = currentGattServer(epoch)

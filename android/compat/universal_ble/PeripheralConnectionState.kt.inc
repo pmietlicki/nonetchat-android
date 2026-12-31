@@ -13,11 +13,13 @@
                             synchronized(bluetoothDevicesMap) {
                                 bluetoothDevicesMap[device.address] = device
                             }
-                            handler.post {
-                                if (!radioEpoch.isCurrent(epoch)) return@post
-                                if (synchronized(bluetoothDevicesMap) { bluetoothDevicesMap[device.address] !== device }) return@post
-                                currentGattServer(epoch)?.connect(device, true)
-                            }
+                            // universal_ble 3.1.0 calls server.connect(device, true) here.
+                            // Android reports our own outgoing links to the server too, and
+                            // Android 10 to 12 then keep each of them after our client has
+                            // closed: a neighbour changes its address every 15 minutes, and
+                            // seven such links leave no place for anyone. An incoming link
+                            // needs no such call. Bitchat Android never makes it
+                            // (BluetoothGattServerManager.kt).
                             onConnectionUpdate(device, status, newState)
                         }
                         BluetoothProfile.STATE_DISCONNECTED -> {

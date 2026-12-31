@@ -10,6 +10,7 @@
             cleanUpConnection(gatt.device.address, gatt)
         } else {
             retireCentralDiscovery(gatt)
+            retireCentralWrites(gatt)
         }
         try {
             gatt.disconnect()

@@ -175,6 +175,73 @@ private class AwarePlatform(val context: Context, val channel: MethodChannel) {
     }
 }
 
+/** Main thread only. WifiAwareSession.close() destroys even discoveries whose
+ * start callbacks are still queued. Calling close on such a child afterwards
+ * can throw on Android 12 because its client ID no longer exists. */
+internal class AwareSessions<D : AutoCloseable> {
+    private var parent: AutoCloseable? = null
+    private var child: D? = null
+    private var retiring = false
+    private var attachmentEnded = false
+    private var discoveryEnded = false
+    private var closeFailed = false
+    val discovery: D? get() = if (retiring) null else child
+    val released: Boolean get() = !closeFailed && parent == null && child == null
+
+    fun attached(value: AutoCloseable, current: Boolean): Boolean {
+        // A terminal callback invalidates the client before the posted failure
+        // reaches the owner. A stop still awaiting its first attachment, on
+        // the other hand, must take ownership of that handle and close it.
+        // Each transfer issues one attach and one discovery. Neither a
+        // duplicate callback nor a different handle may replace the original
+        // or retry a failed close on behalf of the next explicit stop.
+        if (attachmentEnded || parent != null) return false
+        parent = value
+        if (current && !retiring) return true
+        close()
+        return false
+    }
+
+    fun started(value: D, current: Boolean) {
+        if (parent == null || discoveryEnded || child != null) return
+        // A failed parent close still owns the child for the next explicit
+        // stop. A late callback must never make it available to the transfer.
+        if (!current) retiring = true
+        child = value
+    }
+
+    fun discoveryTerminated() {
+        discoveryEnded = true
+        child = null
+    }
+
+    fun terminated() {
+        attachmentEnded = true
+        discoveryTerminated()
+        parent = null
+        retiring = true
+    }
+
+    fun close() {
+        retiring = true
+        try {
+            child?.let {
+                it.close()
+                discoveryTerminated()
+            }
+            parent?.let {
+                it.close()
+                attachmentEnded = true
+            }
+            parent = null
+            closeFailed = false
+        } catch (_: Exception) {
+            // Keep the original handle and reservation for a later stop.
+            closeFailed = true
+        }
+    }
+}
+
 @RequiresApi(26)
 private class AwareTransfer(val owner: AwarePlatform, val token: String,
     private val listener: Boolean, private val passphrase: String) {
@@ -184,8 +251,7 @@ private class AwareTransfer(val owner: AwarePlatform, val token: String,
     private val attachFinished = CountDownLatch(1)
     private val discoveryFinished = CountDownLatch(1)
     private var cleanupDone = false
-    private var session: WifiAwareSession? = null
-    private var discovery: DiscoverySession? = null
+    private val sessions = AwareSessions<DiscoverySession>()
     private var peer: PeerHandle? = null
     private var callback: ConnectivityManager.NetworkCallback? = null
     private var network: Network? = null
@@ -209,10 +275,11 @@ private class AwareTransfer(val owner: AwarePlatform, val token: String,
             owner.manager!!.attach(object : AttachCallback() {
                 override fun onAttached(value: WifiAwareSession) {
                     try {
-                        if (!owner.current(this@AwareTransfer)) {
-                            value.close(); discoveryFinished.countDown(); return
+                        val current = owner.current(this@AwareTransfer)
+                        if (!sessions.attached(value, current)) {
+                            discoveryFinished.countDown()
+                            return
                         }
-                        session = value
                         // Attaching is asynchronous; recheck before discovery.
                         owner.requirePermission()
                         val callbacks = discoveryCallbacks()
@@ -228,6 +295,7 @@ private class AwareTransfer(val owner: AwarePlatform, val token: String,
                     attachFinished.countDown(); discoveryFinished.countDown(); fail("UNAVAILABLE")
                 }
                 override fun onAwareSessionTerminated() {
+                    sessions.terminated()
                     attachFinished.countDown(); discoveryFinished.countDown(); fail("UNAVAILABLE")
                 }
             }, owner.main)
@@ -236,22 +304,22 @@ private class AwareTransfer(val owner: AwarePlatform, val token: String,
         }
     }
     private fun discoveryCallbacks() = object : DiscoverySessionCallback() {
-        override fun onPublishStarted(value: PublishDiscoverySession) {
+        override fun onPublishStarted(value: PublishDiscoverySession) = started(value)
+        override fun onSubscribeStarted(value: SubscribeDiscoverySession) = started(value)
+        private fun started(value: DiscoverySession) {
             try {
-                if (!owner.current(this@AwareTransfer)) value.close() else discovery = value
-            } finally { discoveryFinished.countDown() }
-        }
-        override fun onSubscribeStarted(value: SubscribeDiscoverySession) {
-            try {
-                if (!owner.current(this@AwareTransfer)) value.close() else discovery = value
+                sessions.started(value, owner.current(this@AwareTransfer))
             } finally { discoveryFinished.countDown() }
         }
         override fun onSessionConfigFailed() { discoveryFinished.countDown(); fail("UNAVAILABLE") }
-        override fun onSessionTerminated() { discoveryFinished.countDown(); fail("UNAVAILABLE") }
+        override fun onSessionTerminated() {
+            sessions.discoveryTerminated()
+            discoveryFinished.countDown(); fail("UNAVAILABLE")
+        }
         override fun onServiceDiscovered(handle: PeerHandle, info: ByteArray, filters: MutableList<ByteArray>) {
             if (listener || !owner.current(this@AwareTransfer) || peer != null || !info.contentEquals(publicNonce)) return
             peer = handle
-            try { discovery?.sendMessage(handle, 0, publicNonce) } catch (_: Exception) { fail("CONNECTION") }
+            try { sessions.discovery?.sendMessage(handle, 0, publicNonce) } catch (_: Exception) { fail("CONNECTION") }
         }
         override fun onMessageReceived(handle: PeerHandle, message: ByteArray) {
             if (!owner.current(this@AwareTransfer) || !message.contentEquals(publicNonce)) return
@@ -264,7 +332,7 @@ private class AwareTransfer(val owner: AwarePlatform, val token: String,
     }
     private fun requestNetwork(handle: PeerHandle) {
         if (!owner.current(this) || callback != null) return
-        val discoverySession = discovery ?: return
+        val discoverySession = sessions.discovery ?: return
         try {
             if (listener) {
                 server = ServerSocket().apply {
@@ -467,10 +535,7 @@ private class AwareTransfer(val owner: AwarePlatform, val token: String,
         pendingWrites.toList().forEach { it.finish(false) }
         callback?.let { try { owner.connectivity.unregisterNetworkCallback(it) } catch (_: Exception) { } }
         callback = null
-        try { discovery?.close() } catch (_: Exception) { }
-        discovery = null
-        try { session?.close() } catch (_: Exception) { }
-        session = null
+        sessions.close()
         Thread({
             // Socket close and executor drain never run on the Android UI thread.
             try { socket?.close() } catch (_: Exception) { }
@@ -491,14 +556,15 @@ private class AwareTransfer(val owner: AwarePlatform, val token: String,
             } catch (_: InterruptedException) { Thread.currentThread().interrupt(); false }
             owner.main.post {
                 cleanupRunning = false
-                if (drained) {
+                val success = drained && sessions.released
+                if (success) {
                     cleanupDone = true
                     owner.released(this)
                 }
                 // A failed drain replies explicitly but keeps the reservation.
                 // A later stop can finish a previously stuck native worker.
                 val callbacks = closingCallbacks.toList(); closingCallbacks.clear()
-                callbacks.forEach { it(drained) }
+                callbacks.forEach { it(success) }
             }
         }, "nonet-aware-close").apply { isDaemon = true; start() }
     }

@@ -21,13 +21,18 @@
             val wasConnected = connectedGatts.remove(gatt)
             val owned = gattRegistry.find(gatt.device.address) === gatt
             val closingByRequest = closingGatts.contains(gatt)
+            val close = closingByRequest || !owned || !autoConnectDevices.contains(gatt.device.address)
+            // Retire admission before draining. A concurrent write must not
+            // enter after the final cleanup, before finishCentralClose.
+            if (close) centralJob(gatt)
             if (owned) {
                 cleanUpConnection(gatt.device.address, gatt)
             } else {
                 retireCentralDiscovery(gatt)
+                retireCentralWrites(gatt)
             }
             // Never return before an old client's original close job drains.
-            if (closingByRequest || !owned || !autoConnectDevices.contains(gatt.device.address)) {
+            if (close) {
                 if (finishCentralClose(gatt)) postCentralDisconnected(gatt, status, wasConnected)
             } else {
                 // Keep the original automatic client for Android's reconnect.

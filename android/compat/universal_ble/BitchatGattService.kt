@@ -1,6 +1,7 @@
 package com.navideck.universal_ble
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGattCharacteristic
@@ -23,6 +24,23 @@ class BitchatGattOrigin @JvmOverloads constructor(
 ) {
     // Set only after the original BluetoothGattServer.close actually returns.
     @Volatile var serverClosed = false
+}
+
+/** Cuts an incoming link. Android only drops one that this server holds
+ * (gatt_update_app_use_link_flag), so hold it for the cut and no longer, with
+ * the direct request of Nordic's BleServerManager.useConnection: since Android
+ * 13 a background one refuses a rotating address, the link stays, and the other
+ * phone goes on believing that it is connected.
+ *
+ * Two links stay up, and their callers keep their deadline: one that another
+ * client of this phone also uses, and one of a dual-mode device, which Android
+ * would call over classic Bluetooth (btif_gatts_open_impl) and could ask the
+ * person to pair.
+ */
+@SuppressLint("MissingPermission") // Both callers own the running server.
+internal fun BluetoothGattServer.cutIncomingLink(device: BluetoothDevice) {
+    if (device.type != BluetoothDevice.DEVICE_TYPE_DUAL) connect(device, false)
+    cancelConnection(device)
 }
 
 /** Internal SDK binding, not installed by the advertising bridge or backend yet.

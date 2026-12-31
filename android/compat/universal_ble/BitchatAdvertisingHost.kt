@@ -38,12 +38,13 @@ class BitchatNotification(
  * Existing Pigeon and v4 advertising remain unchanged. A process-wide foreign
  * reservation survives engine detach until its original SDK callback drains.
  */
-class BitchatAdvertisingHost(
+class BitchatAdvertisingHost @JvmOverloads constructor(
     messenger: BinaryMessenger,
     private val handler: Handler,
     private val origin: (String) -> BitchatAdvertisingOrigin?,
     private val serviceOrigin: (String) -> BitchatGattOrigin?,
     private val centralClose: ((String, (Result<Unit>) -> Unit) -> Unit)? = null,
+    private val peripheralRelease: (String) -> Unit = {},
 ) : MethodChannel.MethodCallHandler {
     companion object {
         const val CHANNEL = "com.nonetchat.ble.bitchat.advertising"
@@ -171,12 +172,26 @@ class BitchatAdvertisingHost(
                         }
                     }
                 }
+                "releasePeripheral" -> {
+                    val args = arguments(call, setOf("device"))
+                    peripheralRelease(args["device"] as? String ?: throw IllegalArgumentException())
+                    result.success(null)
+                }
                 "claimPeripheral" -> claimPeripheral(call, result)
                 "closePeripheral", "retryClosePeripheral" -> {
                     val args = arguments(call, setOf("token", "client"))
-                    val parent = checkNotNull(ownedService)
-                    check(parent.token == token(args["token"]))
-                    val client = checkNotNull(parent.clients[token(args["client"])])
+                    val original = token(args["token"])
+                    val claimed = token(args["client"])
+                    val parent = ownedService
+                    if (parent == null) {
+                        // As "closeService" below: a service only leaves once all its
+                        // clients did, for instance when the radio or server was
+                        // replaced. Refusing here would keep a dead link reserved.
+                        result.success(null)
+                        return
+                    }
+                    check(parent.token == original)
+                    val client = checkNotNull(parent.clients[claimed])
                     closeClient(client, call.method == "retryClosePeripheral") { outcome ->
                         if (outcome.isSuccess) result.success(null) else unavailable(result)
                     }
@@ -303,7 +318,14 @@ class BitchatAdvertisingHost(
                             Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
                         throw SecurityException("Original client unavailable")
                     }
-                    parent.source.server.cancelConnection(client.device)
+                    parent.source.server.cutIncomingLink(client.device)
+                    // Android 13 to main refuse to hold a link whose address rotates,
+                    // and every version keeps one that another client of this phone
+                    // uses. No disconnection ever follows then, and one departed
+                    // neighbour would block all the others. Bitchat Android forgets
+                    // the client at once; keep waiting for the real event, but no
+                    // longer than UpdateCharacteristic waits for its own client.
+                    handler.postDelayed({ abandonClient(client) }, 10_000L)
                 }
             }
         } catch (error: Throwable) {
@@ -312,6 +334,15 @@ class BitchatAdvertisingHost(
             synchronized(gate) { client.insideSdk = false }
             completeClient(client)
         }
+    }
+
+    /** The accepted cancellation had no visible effect: give up this client only. */
+    private fun abandonClient(client: ClientSlot) {
+        synchronized(gate) {
+            if (client.disconnected || client.parent.clients[client.token] !== client) return
+            client.disconnected = true
+        }
+        completeClient(client)
     }
 
     private fun completeClient(client: ClientSlot) {

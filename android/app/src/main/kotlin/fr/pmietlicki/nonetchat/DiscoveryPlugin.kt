@@ -215,24 +215,30 @@ class DiscoveryPlugin(private val onEligibilityRevoked: () -> Unit = {}) : Flutt
                         context.stopService(Intent(context, DiscoveryService::class.java))
                         // Up to 1,000 durable watches: binder/disk cancellation
                         // must not block the Flutter activity's main thread.
-                        ArrivalAlarms.enqueue {
-                            try {
-                                ArrivalAlarms(context).clearAll()
-                                PhoneNotifications.enqueue {
-                                    try {
-                                        PhoneNotifications(context).reset()
-                                        settings.clearLocalState()
-                                        // ImagePickerCache in image_picker_android 0.8.13+25.
-                                        val pickerCache = context.getSharedPreferences(
-                                            "flutter_image_picker_shared_preference", android.content.Context.MODE_PRIVATE)
-                                        check(pickerCache.edit().clear().commit() && pickerCache.all.isEmpty())
-                                        result.success(null)
-                                    } catch (_: Exception) {
-                                        result.error("UNAVAILABLE", "Local reset unavailable", null)
-                                    }
-                                }
-                            } catch (_: Exception) {
+                        AndroidShareInbox.erase(context) { erased ->
+                            if (!erased) {
                                 result.error("UNAVAILABLE", "Local reset unavailable", null)
+                                return@erase
+                            }
+                            ArrivalAlarms.enqueue {
+                                try {
+                                    ArrivalAlarms(context).clearAll()
+                                    PhoneNotifications.enqueue {
+                                        try {
+                                            PhoneNotifications(context).reset()
+                                            settings.clearLocalState()
+                                            // ImagePickerCache in image_picker_android 0.8.13+25.
+                                            val pickerCache = context.getSharedPreferences(
+                                                "flutter_image_picker_shared_preference", android.content.Context.MODE_PRIVATE)
+                                            check(pickerCache.edit().clear().commit() && pickerCache.all.isEmpty())
+                                            result.success(null)
+                                        } catch (_: Exception) {
+                                            result.error("UNAVAILABLE", "Local reset unavailable", null)
+                                        }
+                                    }
+                                } catch (_: Exception) {
+                                    result.error("UNAVAILABLE", "Local reset unavailable", null)
+                                }
                             }
                         }
                     }
@@ -262,8 +268,55 @@ class DiscoveryPlugin(private val onEligibilityRevoked: () -> Unit = {}) : Flutt
         // Attachments use the application resolver, so the native utility remains
         // available to the same engine while no activity is attached.
         utilityChannel = MethodChannel(binding.binaryMessenger, "com.nonetchat/native_utils")
+        AndroidShareInbox.bind(utilityChannel!!)
         utilityChannel!!.setMethodCallHandler { call, result ->
             if (installedPackage?.handle(call, result) == true) return@setMethodCallHandler
+            if (call.method == "claimSharedContent") {
+                val host = activity
+                val visible = host != null && !host.isFinishing && !host.isDestroyed &&
+                    host.hasWindowFocus()
+                result.success(if (visible) AndroidShareInbox.take(context) else null)
+                return@setMethodCallHandler
+            }
+            if (call.method == "cancelSharedContentCopy") {
+                val host = activity
+                val id = call.arguments as? String
+                val visible = host != null && !host.isFinishing && !host.isDestroyed &&
+                    host.hasWindowFocus()
+                result.success(visible && id != null && AndroidShareInbox.cancelCopy(context, id))
+                return@setMethodCallHandler
+            }
+            if (call.method == "releaseSharedContent") {
+                val id = call.arguments as? String
+                if (id == null) {
+                    result.success(false)
+                } else {
+                    AndroidShareInbox.release(id) { result.success(it) }
+                }
+                return@setMethodCallHandler
+            }
+            if (call.method == "shareText") {
+                val host = activity
+                val text = (call.arguments as? Map<*, *>)?.get("text") as? String
+                if (host == null || host.isFinishing || host.isDestroyed || !host.hasWindowFocus() ||
+                    localResetPending(context) || text.isNullOrBlank()) {
+                    result.success(false)
+                    return@setMethodCallHandler
+                }
+                try {
+                    val share = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, text)
+                    }
+                    host.startActivity(Intent.createChooser(share, null))
+                    result.success(true)
+                } catch (_: android.content.ActivityNotFoundException) {
+                    result.success(false)
+                } catch (_: SecurityException) {
+                    result.success(false)
+                }
+                return@setMethodCallHandler
+            }
             if (call.method == "presentContactCard") {
                 val host = activity
                 if (host == null || contactCardResult != null || localResetPending(context)) {
@@ -358,7 +411,7 @@ class DiscoveryPlugin(private val onEligibilityRevoked: () -> Unit = {}) : Flutt
                 executor.execute {
                     try {
                         val fs = android.os.StatFs(context.filesDir.absolutePath)
-                        val reserve = fs.totalBytes / 100 // Syncthing minDiskFree=1%
+                        val reserve = storageReserveBytes(fs.totalBytes)
                         if (Build.VERSION.SDK_INT >= 26) {
                             val manager = context.getSystemService(android.os.storage.StorageManager::class.java)
                             val uuid = manager.getUuidForPath(context.filesDir)
@@ -505,6 +558,7 @@ class DiscoveryPlugin(private val onEligibilityRevoked: () -> Unit = {}) : Flutt
         bluetoothResult?.success(false)
         bluetoothResult = null
         channel.setMethodCallHandler(null)
+        AndroidShareInbox.unbind(utilityChannel)
         utilityChannel?.setMethodCallHandler(null)
         utilityChannel = null
         notificationChannel?.setMethodCallHandler(null)

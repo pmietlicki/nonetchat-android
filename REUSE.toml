@@ -1825,6 +1825,24 @@ SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)", "2024 Navide
 SPDX-License-Identifier = "Apache-2.0 AND BSD-3-Clause"
 
 [[annotations]]
+path = ["android/app/src/main/kotlin/fr/pmietlicki/nonetchat/AndroidShareInbox.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["android/compat/universal_ble/BleRadioOffReceiver.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)", "2024 Navideck Labs O\u00dc"]
+SPDX-License-Identifier = "Apache-2.0 AND BSD-3-Clause"
+
+[[annotations]]
+path = ["android/compat/universal_ble/PrincipalAdvertisingSet.kt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)", "2024 Navideck Labs O\u00dc"]
+SPDX-License-Identifier = "Apache-2.0 AND BSD-3-Clause"
+
+[[annotations]]
 path = ["README.md", "SECURITY.md", "SOURCE.json"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]

@@ -33,4 +33,9 @@
             } finally {
                 completed() // Original cleanup replies survive radio retirement.
             }
+            if (newState == BluetoothProfile.STATE_CONNECTED ||
+                newState == BluetoothProfile.STATE_DISCONNECTED
+            ) {
+                refreshAdvertisements(epoch)
+            }
         }

@@ -64,6 +64,13 @@ def central = replaceOnce(texts['UniversalBlePlugin.kt'],
                 val state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)
                 peripheralPlugin.onAdapterStateChanged(state)
                 safeScanner.onAdapterStateChanged(state)''')
+central = replaceOnce(central,
+    '''                        bluetoothManager.adapter?.state?.toAvailabilityState()
+                            ?: AvailabilityState.UNKNOWN''',
+    '''                        if (state == BluetoothAdapter.ERROR) {
+                            bluetoothManager.adapter?.state?.toAvailabilityState()
+                                ?: AvailabilityState.UNKNOWN
+                        } else state.toAvailabilityState()''')
 
 def closingBrace = { String text, int opening ->
     int depth = 1
@@ -221,20 +228,84 @@ peripheral = replaceMethod(peripheral, '    fun dispose() {',
     new File(compat, 'RadioLifetime.kt.inc').getText('UTF-8') +
     '''
     fun dispose() {
+        bleRadioOff.close()
         bitchatAdvertising.dispose()
         resetPeripheralRadio()
     }''')
 peripheral = replaceOnce(peripheral,
-    '    override fun stopAdvertising() {',
-    '    override fun stopAdvertising() {\n        bitchatAdvertising.retireRadio()')
+    '        ensurePeripheralInitialized()\n        advertisingState = PeripheralAdvertisingState.STARTING',
+    '''        if (Build.VERSION.SDK_INT >= 26 && principalAdvertising?.retired == false) {
+            callback.onAdvertisingStateChange(PeripheralAdvertisingState.ERROR, "Already started") {}
+            return
+        }
+        ensurePeripheralInitialized()
+        val epoch = radioEpoch.capture()
+        val revision = ++principalAdvertisingRevision
+        advertisingState = PeripheralAdvertisingState.STARTING''')
 peripheral = replaceOnce(peripheral,
+    '''        handler.post {
+            val adapter = bluetoothManager.adapter
+            if (localName''',
+    '''        handler.post {
+            if (Build.VERSION.SDK_INT >= 26 &&
+                (revision != principalAdvertisingRevision || !radioEpoch.isCurrent(epoch))
+            ) return@post
+            val adapter = bluetoothManager.adapter
+            if (localName''')
+peripheral = replaceOnce(peripheral,
+    '''            bluetoothLeAdvertiser?.startAdvertising(
+                advertiseSettings,
+                advertiseDataBuilder.build(),
+                scanResponseBuilder.build(),
+                advertiseCallback,
+            )''',
+    '''            val data = advertiseDataBuilder.build()
+            val scanResponse = scanResponseBuilder.build()
+            if (Build.VERSION.SDK_INT >= 26) {
+                val advertiser = bluetoothLeAdvertiser
+                if (advertiser == null) {
+                    reportAdvertisingStartFailure(AdvertiseCallback.ADVERTISE_FAILED_FEATURE_UNSUPPORTED)
+                } else {
+                    startPrincipalAdvertising(epoch, revision, advertiser, advertiseSettings, data, scanResponse)
+                }
+            } else {
+                bluetoothLeAdvertiser?.startAdvertising(
+                    advertiseSettings, data, scanResponse, advertiseCallback,
+                )
+            }''')
+peripheral = replaceMethod(peripheral, '    override fun stopAdvertising() {',
+    '''    override fun stopAdvertising() {
+        bitchatAdvertising.retireRadio()
+        val original = principalAdvertising
+        if (advertisingState == PeripheralAdvertisingState.IDLE && bluetoothLeAdvertiser == null &&
+            original == null
+        ) return
+        original?.retire()
+        val revision = ++principalAdvertisingRevision
+        advertisingState = PeripheralAdvertisingState.STOPPING
+        callback.onAdvertisingStateChange(PeripheralAdvertisingState.STOPPING, null) {}
+        handler.post {
+            val finish: (Result<Unit>) -> Unit = finish@ { outcome ->
+                if (Build.VERSION.SDK_INT >= 26 && revision != principalAdvertisingRevision) return@finish
+                restoreAdapterNameIfNeeded()
+                val message = if (outcome.isSuccess) null else "Failed to stop advertising"
+                advertisingState = if (outcome.isSuccess) PeripheralAdvertisingState.IDLE
+                    else PeripheralAdvertisingState.ERROR
+                callback.onAdvertisingStateChange(advertisingState, message) {}
+            }
+            if (original == null) {
+                kotlin.runCatching { bluetoothLeAdvertiser?.stopAdvertising(advertiseCallback) }
+                finish(Result.success(Unit))
+            } else {
+                original.retryClose(finish)
+            }
+        }
+    }''')
+peripheral = replaceMethod(peripheral, '        override fun onStartFailure(errorCode: Int) {',
     '''        override fun onStartFailure(errorCode: Int) {
             super.onStartFailure(errorCode)
-            handler.post {''',
-    '''        override fun onStartFailure(errorCode: Int) {
-            super.onStartFailure(errorCode)
-            handler.post {
-                bitchatAdvertising.retireRadio()''')
+            handler.post { reportAdvertisingStartFailure(errorCode) }
+        }''')
 peripheral = replaceOnce(peripheral,
     'bluetoothManager.openGattServer(applicationContext, gattServerCallback)',
     'bluetoothManager.openGattServer(applicationContext, createGattServerCallback(radioEpoch.advance()))')
@@ -355,7 +426,9 @@ writeChanged(new File(targetSource, 'UniversalBle.g.kt'), pigeon)
 writeChanged(new File(targetSource, 'SafeScanner.kt'), scanner)
 writeChanged(new File(targetSource, 'NotificationGate.kt'), new File(compat, 'NotificationGate.kt').getText('UTF-8'))
 writeChanged(new File(targetSource, 'PeripheralRadioEpoch.kt'), new File(compat, 'PeripheralRadioEpoch.kt').getText('UTF-8'))
+writeChanged(new File(targetSource, 'BleRadioOffReceiver.kt'), new File(compat, 'BleRadioOffReceiver.kt').getText('UTF-8'))
 writeChanged(new File(targetSource, 'OwnedAdvertisingSet.kt'), new File(compat, 'OwnedAdvertisingSet.kt').getText('UTF-8'))
+writeChanged(new File(targetSource, 'PrincipalAdvertisingSet.kt'), new File(compat, 'PrincipalAdvertisingSet.kt').getText('UTF-8'))
 writeChanged(new File(targetSource, 'OwnedGattService.kt'), new File(compat, 'OwnedGattService.kt').getText('UTF-8'))
 writeChanged(new File(targetSource, 'BitchatGattService.kt'), new File(compat, 'BitchatGattService.kt').getText('UTF-8'))
 writeChanged(new File(targetSource, 'BitchatAdvertisingHost.kt'), new File(compat, 'BitchatAdvertisingHost.kt').getText('UTF-8'))

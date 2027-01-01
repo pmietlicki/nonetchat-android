@@ -5,20 +5,24 @@ import java.util.concurrent.CancellationException
 /** One original AdvertisingSet callback and its actual native drains.
  * The host publishes this owner before open(), and releases only onClosed.
  * All entry points run on the existing peripheral main handler. No timer,
- * connection permission, v4 advertisement or replacement is owned here.
+ * connection permission or replacement is owned here.
  */
 class OwnedAdvertisingSet<H : Any>(
     private val current: () -> Boolean,
     private val submitStart: (OwnedAdvertisingSet<H>) -> Unit,
     private val submitStop: (H, OwnedAdvertisingSet<H>) -> Unit,
+    private val submitEnable: ((H, Boolean) -> Unit)? = null,
     private val onClosed: () -> Unit,
 ) {
+    private enum class Refresh { IDLE, DISABLING, READY_TO_ENABLE, ENABLING }
+
     private var opened = false
     private var startSubmitted = false
     var retired = false
         private set
     private var observedStart = false
     private var observedStop = false
+    private var radioStopped = false
     private var stopSubmitted = false
     private var stopFailed = false
     private var calls = 0
@@ -28,6 +32,8 @@ class OwnedAdvertisingSet<H : Any>(
     private var startReply: ((Result<H>) -> Unit)? = null
     private var startError: Throwable? = null
     private var stopError: Throwable? = null
+    private var refresh = Refresh.IDLE
+    private var refreshRequested = false
     private val closers = mutableListOf<(Result<Unit>) -> Unit>()
     var firstStopError: Throwable? = null
         private set
@@ -62,7 +68,7 @@ class OwnedAdvertisingSet<H : Any>(
 
     /** Only the callback captured by this original operation may call this. */
     fun started(acquired: H?, error: Throwable? = null) {
-        if (closed) return
+        if (closed || radioStopped) return
         if (observedStart) {
             // The SDK gives one start result per callback. A duplicate cannot
             // replace its original handle, failure or retirement decision.
@@ -77,18 +83,64 @@ class OwnedAdvertisingSet<H : Any>(
 
     /** Stop submission alone never calls this or establishes physical closure. */
     fun stopped(acquired: H) {
-        if (!closed && stopSubmitted && acquired === handle) {
+        if (!closed && !radioStopped && stopSubmitted && acquired === handle) {
             observedStop = true
             drain()
         }
+    }
+
+    /** A live set is refreshed without relinquishing the original SDK handle. */
+    fun refresh() {
+        if (submitEnable == null || handle == null || retired || closed) return
+        refreshRequested = true
+        drain()
+    }
+
+    fun advertisingEnabled(acquired: H, enabled: Boolean, success: Boolean) {
+        if (retired || closed || acquired !== handle) return
+        val expected = when (refresh) {
+            Refresh.DISABLING -> false
+            Refresh.ENABLING -> true
+            else -> return
+        }
+        if (expected != enabled) return
+        refresh = if (success && !enabled) Refresh.READY_TO_ENABLE else Refresh.IDLE
+        drain()
+    }
+
+    private fun updateAdvertising(acquired: H, enabled: Boolean) {
+        refresh = if (enabled) Refresh.ENABLING else Refresh.DISABLING
+        if (!enabled) refreshRequested = false
+        calls++
+        try {
+            checkNotNull(submitEnable)(acquired, enabled)
+        } catch (_: RuntimeException) {
+            // A connection event during submission may already have requested
+            // the next cycle. Without one, returning to idle does not retry.
+            refresh = Refresh.IDLE
+        } finally {
+            calls--
+        }
+    }
+
+    /** The native host confirmed the original LE adapter is no longer running. */
+    fun confirmRadioStopped() {
+        radioStopped = true
+        retired = true
+        drain()
     }
 
     fun close(done: (Result<Unit>) -> Unit) = finishClose(false, done)
 
     fun retryClose(done: (Result<Unit>) -> Unit) = finishClose(true, done)
 
-    private fun finishClose(retry: Boolean, done: (Result<Unit>) -> Unit) {
+    /** Withdraw authority before the host posts the original native stop. */
+    fun retire() {
         retired = true
+    }
+
+    private fun finishClose(retry: Boolean, done: (Result<Unit>) -> Unit) {
+        retire()
         if (closed) { deliver { done(Result.success(Unit)) }; return }
         if (retry && stopFailed && closers.isEmpty()) {
             // A new explicit gesture may retry the same original native stop.
@@ -126,7 +178,7 @@ class OwnedAdvertisingSet<H : Any>(
                 if (closed || calls != 0) continue
                 wanted()
                 val acquired = handle
-                if (retired && observedStart && acquired != null &&
+                if (!radioStopped && retired && observedStart && acquired != null &&
                     !observedStop && !stopSubmitted && !stopFailed) {
                     stopSubmitted = true
                     calls++
@@ -142,7 +194,7 @@ class OwnedAdvertisingSet<H : Any>(
                     continue
                 }
                 val reply = startReply
-                if (reply != null && (observedStart || startError != null ||
+                if (reply != null && (radioStopped || observedStart || startError != null ||
                         retired && !startSubmitted)) {
                     startReply = null // Reentrant close cannot deliver twice.
                     val error = startError ?: if (wanted() && acquired != null) null
@@ -159,9 +211,15 @@ class OwnedAdvertisingSet<H : Any>(
                     val error = checkNotNull(stopError)
                     pending.forEach { callback -> deliver { callback(Result.failure(error)) } }
                     // The failed original stop retains this owner/reservation.
-                    continue
+                    if (!radioStopped) continue
                 }
-                val knownDrained = !startSubmitted ||
+                if (!retired && acquired != null) {
+                    when {
+                        refresh == Refresh.READY_TO_ENABLE -> updateAdvertising(acquired, true)
+                        refresh == Refresh.IDLE && refreshRequested -> updateAdvertising(acquired, false)
+                    }
+                }
+                val knownDrained = radioStopped || !startSubmitted ||
                     observedStart && (acquired == null || observedStop)
                 if (retired && knownDrained) {
                     closed = true // Retire projection before release callbacks.

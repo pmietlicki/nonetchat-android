@@ -61,9 +61,15 @@ class BitchatAdvertisingHost @JvmOverloads constructor(
     private interface Operation {
         fun open(done: (Result<Unit>) -> Unit)
         fun close(retry: Boolean = false, done: (Result<Unit>) -> Unit)
+        fun confirmRadioStopped()
+        fun refresh()
     }
     private class Slot(val token: String, val service: ServiceSlot) {
         lateinit var operation: Operation
+
+        fun refresh() {
+            if (this::operation.isInitialized) operation.refresh()
+        }
     }
     private class ServiceSlot(
         val token: String,
@@ -73,6 +79,7 @@ class BitchatAdvertisingHost @JvmOverloads constructor(
         lateinit var owner: BitchatGattService
         lateinit var source: BitchatGattOrigin
         var retired = false
+        var radioStopped = false
         var acquired = false
         val waitingForConstruction = mutableListOf<(Result<Unit>) -> Unit>()
         val clients = mutableMapOf<String, ClientSlot>()
@@ -240,7 +247,8 @@ class BitchatAdvertisingHost @JvmOverloads constructor(
         }
         if (disposed || slot.retired) {
             slot.retired = true
-            slot.owner.close {}
+            if (slot.radioStopped) confirmServiceRadioStopped(slot)
+            else slot.owner.close {}
             unavailable(result)
             return
         }
@@ -415,13 +423,19 @@ class BitchatAdvertisingHost @JvmOverloads constructor(
         if (synchronized(gate) { slot.clients.values.any { !it.disconnected || it.insideSdk || it.postedReplies != 0 || it.waiting.isNotEmpty() } }) return
         val waiting = slot.waitingForConstruction.toList()
         slot.waitingForConstruction.clear()
-        synchronized(gate) {
+        val reportStopped = synchronized(gate) {
             if (serviceReservation === slot) serviceReservation = null
-            if (ownedService === slot) ownedService = null
+            if (ownedService === slot) {
+                ownedService = null
+                slot.radioStopped
+            } else false
         }
         // Only closers that arrived before SDK submission wait here. A throwing
         // reply cannot retain an empty resource or suppress another closer.
         waiting.forEach { done -> kotlin.runCatching { done(Result.success(Unit)) } }
+        if (reportStopped && !disposed) {
+            channel.invokeMethod("radioStopped", slot.token)
+        }
     }
 
     private fun serviceCurrent(slot: ServiceSlot): Boolean {
@@ -538,10 +552,49 @@ class BitchatAdvertisingHost @JvmOverloads constructor(
         else if (originalService != null) closeService(originalService, false) {}
     }
 
+    /** Capture before native teardown can reenter and replace the owner. */
+    fun captureRadioStopped(): () -> Unit {
+        val (service, advertisement) = synchronized(gate) {
+            val service = ownedService ?: return {}
+            Pair(service, owned?.takeIf { it.service === service })
+        }
+        return confirm@{
+            val confirmed = synchronized(gate) {
+                if (ownedService !== service || service.radioStopped ||
+                    (owned != null && owned !== advertisement)) false
+                else {
+                    service.retired = true
+                    service.acquired = false
+                    service.radioStopped = true
+                    true
+                }
+            }
+            if (!confirmed) return@confirm
+            advertisement?.operation?.confirmRadioStopped()
+            if (service.initialized) confirmServiceRadioStopped(service)
+        }
+    }
+
+    private fun confirmServiceRadioStopped(service: ServiceSlot) {
+        service.source.serverClosed = true
+        val clients = synchronized(gate) {
+            service.clients.values.toList().also { originals ->
+                originals.forEach { it.disconnected = true }
+            }
+        }
+        clients.forEach { completeClient(it) }
+        service.owner.confirmRadioStopped()
+    }
+
     fun dispose() {
         disposed = true
         retireRadio() // Retire before removing the handler; keep original replies.
         channel.setMethodCallHandler(null)
+    }
+
+    fun captureAdvertisingRefresh(): () -> Unit {
+        val original = synchronized(gate) { owned }
+        return { if (!disposed) original?.refresh() }
     }
 
     /** Keep API26-only types out of the host's API24 field signatures. */
@@ -560,6 +613,9 @@ class BitchatAdvertisingHost @JvmOverloads constructor(
                     else UnsupportedOperationException("Bitchat advertising unavailable"))
             }
             override fun onAdvertisingSetStopped(set: AdvertisingSet) { owner.stopped(set) }
+            override fun onAdvertisingEnabled(set: AdvertisingSet, enabled: Boolean, status: Int) {
+                owner.advertisingEnabled(set, enabled, status == ADVERTISE_SUCCESS)
+            }
         }
         private val owner: OwnedAdvertisingSet<AdvertisingSet> = OwnedAdvertisingSet(
             current = { current() && (captured?.current?.invoke() != false) },
@@ -616,6 +672,15 @@ class BitchatAdvertisingHost @JvmOverloads constructor(
                 }
                 source.advertiser.stopAdvertisingSet(callback)
             },
+            submitEnable = { set, enabled ->
+                val source = checkNotNull(captured)
+                if (Build.VERSION.SDK_INT >= 31 &&
+                    source.context.checkSelfPermission(Manifest.permission.BLUETOOTH_ADVERTISE) !=
+                    PackageManager.PERMISSION_GRANTED) {
+                    throw SecurityException("Bitchat advertising unavailable")
+                }
+                set.enableAdvertising(enabled, 0, 0)
+            },
             onClosed = released,
         )
         override fun open(done: (Result<Unit>) -> Unit) {
@@ -624,5 +689,7 @@ class BitchatAdvertisingHost @JvmOverloads constructor(
         override fun close(retry: Boolean, done: (Result<Unit>) -> Unit) {
             if (retry) owner.retryClose(done) else owner.close(done)
         }
+        override fun confirmRadioStopped() = owner.confirmRadioStopped()
+        override fun refresh() = owner.refresh()
     }
 }

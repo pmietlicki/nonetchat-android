@@ -52,7 +52,7 @@ class OwnedGattService<H : Any>(
     fun open(done: (Result<H>) -> Unit) = acquisition.open(done)
 
     fun added(reported: H, error: Throwable? = null) {
-        if (reported === service) {
+        if (reported === service && !acquisition.closed) {
             // Android's onServiceAdded caches the original pending object even
             // on failure. Own that possible acquisition before any cleanup.
             acquired = true
@@ -60,6 +60,7 @@ class OwnedGattService<H : Any>(
         }
     }
 
+    fun confirmRadioStopped() = acquisition.confirmRadioStopped()
     fun close(done: (Result<Unit>) -> Unit) = acquisition.close(done)
     fun retryClose(done: (Result<Unit>) -> Unit) = acquisition.retryClose(done)
 }

@@ -20,6 +20,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         acceptShortcut(intent, savedInstanceState != null)
+        AndroidShareInbox.receive(this, lockWindowIdentity, intent, savedInstanceState != null)
         super.onCreate(savedInstanceState)
         protectTaskPreview(appScreenLockEnabled(this))
     }
@@ -41,6 +42,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         acceptShortcut(intent, false)
+        AndroidShareInbox.receive(this, lockWindowIdentity, intent, false)
         super.onNewIntent(intent)
         DiscoveryRuntime.signalWindowReady(this)
     }
@@ -80,5 +82,10 @@ class MainActivity : FlutterFragmentActivity() {
         DiscoveryRuntime.signalWindowLost(this)
         DiscoveryRuntime.talkieWindowLost(this)
         super.onPause()
+    }
+
+    override fun onDestroy() {
+        if (!isChangingConfigurations) AndroidShareInbox.retire(lockWindowIdentity)
+        super.onDestroy()
     }
 }

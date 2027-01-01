@@ -21,8 +21,8 @@
       "transform": "copy"
     },
     "android/app/src/main/AndroidManifest.xml": {
-      "sha256": "92d46d8f8ec30a744d573617c8e73cf788011041f2f02f34d9152f3d6e7e0b34",
-      "sourceSha256": "92d46d8f8ec30a744d573617c8e73cf788011041f2f02f34d9152f3d6e7e0b34",
+      "sha256": "102a4929543ee68ab76c77ed5af16c659a0294e9456c8ae235f17d4ee5ad7185",
+      "sourceSha256": "102a4929543ee68ab76c77ed5af16c659a0294e9456c8ae235f17d4ee5ad7185",
       "transform": "copy"
     },
     "android/app/src/main/cpp/CMakeLists.txt": {
@@ -46,8 +46,8 @@
       "transform": "copy"
     },
     "android/app/src/main/java/fr/pmietlicki/nonetchat/MainActivity.kt": {
-      "sha256": "b20b01c7976ef2b6aa7d37d6c8d73497bb2ff88bd84b5568b0a9072999beba7f",
-      "sourceSha256": "b20b01c7976ef2b6aa7d37d6c8d73497bb2ff88bd84b5568b0a9072999beba7f",
+      "sha256": "b2543547b45c6cbb2e2bed57b8475b7c12be1bebb7781cc6eae2676808182cfb",
+      "sourceSha256": "b2543547b45c6cbb2e2bed57b8475b7c12be1bebb7781cc6eae2676808182cfb",
       "transform": "copy"
     },
     "android/app/src/main/java/fr/pmietlicki/nonetchat/monitor/Media3RecordingMuxer.java": {
@@ -175,6 +175,11 @@
       "sourceSha256": "ed9f5a14a20012453c4d4bd63480aee7e9860fdc15ffeb5a98a90d97369a49bc",
       "transform": "copy"
     },
+    "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/AndroidShareInbox.kt": {
+      "sha256": "eff761383e3028540ad2e5d185e7aab3dec8827c668b0ea17236842dacc52c49",
+      "sourceSha256": "eff761383e3028540ad2e5d185e7aab3dec8827c668b0ea17236842dacc52c49",
+      "transform": "copy"
+    },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/ArrivalAlarms.kt": {
       "sha256": "b1be98fefff751a8e02f9d749bfedc4bdf341656cbc9924ce05fae275f74105a",
       "sourceSha256": "b1be98fefff751a8e02f9d749bfedc4bdf341656cbc9924ce05fae275f74105a",
@@ -216,8 +221,8 @@
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/DiscoveryPlugin.kt": {
-      "sha256": "4b5b87e13802a824ff6417b0c992d2be5eb5d31b30d121a8c6db03d9518b7c94",
-      "sourceSha256": "4b5b87e13802a824ff6417b0c992d2be5eb5d31b30d121a8c6db03d9518b7c94",
+      "sha256": "27fb6e1270f06325684d7aca2c841716f06ea0c0d30bc3de42328db2a8d18e9c",
+      "sourceSha256": "27fb6e1270f06325684d7aca2c841716f06ea0c0d30bc3de42328db2a8d18e9c",
       "transform": "copy"
     },
     "android/app/src/main/kotlin/fr/pmietlicki/nonetchat/DiscoveryReceiver.kt": {
@@ -1041,13 +1046,18 @@
       "transform": "copy"
     },
     "android/compat/universal_ble/BitchatAdvertisingHost.kt": {
-      "sha256": "c1d3d38e39d24f6c954e77c7fdb12fd010376afa2b31a14cd531a6f75b1ab58d",
-      "sourceSha256": "c1d3d38e39d24f6c954e77c7fdb12fd010376afa2b31a14cd531a6f75b1ab58d",
+      "sha256": "6e43bc49dfde41be584837c7e75c201880cdd5497b901de8c71e8ba1e1643298",
+      "sourceSha256": "6e43bc49dfde41be584837c7e75c201880cdd5497b901de8c71e8ba1e1643298",
       "transform": "copy"
     },
     "android/compat/universal_ble/BitchatGattService.kt": {
-      "sha256": "0334ce301c7f6947b29f040c4ecb3f0127ee0d754ac93740f7d9f44819f833f6",
-      "sourceSha256": "0334ce301c7f6947b29f040c4ecb3f0127ee0d754ac93740f7d9f44819f833f6",
+      "sha256": "fb29a3f1cb389f1a835b79e4ea411836ff7fd7883a40aced79aa7b17def35f10",
+      "sourceSha256": "fb29a3f1cb389f1a835b79e4ea411836ff7fd7883a40aced79aa7b17def35f10",
+      "transform": "copy"
+    },
+    "android/compat/universal_ble/BleRadioOffReceiver.kt": {
+      "sha256": "e06fa059be1e14fcba56bfeb62dd268b37dc3957aab9aed36d884fae7e9e67ed",
+      "sourceSha256": "e06fa059be1e14fcba56bfeb62dd268b37dc3957aab9aed36d884fae7e9e67ed",
       "transform": "copy"
     },
     "android/compat/universal_ble/CentralCleanConnection.kt.inc": {
@@ -1096,18 +1106,18 @@
       "transform": "copy"
     },
     "android/compat/universal_ble/OwnedAdvertisingSet.kt": {
-      "sha256": "f94e4f153d26866620dd48143f33f3795b798780e44179237820a07c24c5d291",
-      "sourceSha256": "f94e4f153d26866620dd48143f33f3795b798780e44179237820a07c24c5d291",
+      "sha256": "46eccf610b159b31a2044054af7c10083562de42f0db1048cb5effae8b001637",
+      "sourceSha256": "46eccf610b159b31a2044054af7c10083562de42f0db1048cb5effae8b001637",
       "transform": "copy"
     },
     "android/compat/universal_ble/OwnedGattService.kt": {
-      "sha256": "24459a5bad02af82b79999ff2b31719229056938a9f14ab74273d9bb913d5e18",
-      "sourceSha256": "24459a5bad02af82b79999ff2b31719229056938a9f14ab74273d9bb913d5e18",
+      "sha256": "b88308884f15607da26a265ddf61a511a26b8f562ea4f3275d696249c0f1a16c",
+      "sourceSha256": "b88308884f15607da26a265ddf61a511a26b8f562ea4f3275d696249c0f1a16c",
       "transform": "copy"
     },
     "android/compat/universal_ble/PeripheralConnectionState.kt.inc": {
-      "sha256": "e414601e9aaf01406fcdd4a9c7d3845a3c0113c7247a45563717a8b73b583af2",
-      "sourceSha256": "e414601e9aaf01406fcdd4a9c7d3845a3c0113c7247a45563717a8b73b583af2",
+      "sha256": "96332330590b3efca930c24df8a31979f0aa9578729b05f8ddbe396778e18303",
+      "sourceSha256": "96332330590b3efca930c24df8a31979f0aa9578729b05f8ddbe396778e18303",
       "transform": "copy"
     },
     "android/compat/universal_ble/PeripheralRadioEpoch.kt": {
@@ -1115,9 +1125,14 @@
       "sourceSha256": "a8491307009b98e0de1935568f77a04e873f4dbab9e06537bc6023d6683a7fb8",
       "transform": "copy"
     },
+    "android/compat/universal_ble/PrincipalAdvertisingSet.kt": {
+      "sha256": "0311dcecdb63b04302203be6792704acfd4f37f45fbf6f48cb1fbb68fa783cc0",
+      "sourceSha256": "0311dcecdb63b04302203be6792704acfd4f37f45fbf6f48cb1fbb68fa783cc0",
+      "transform": "copy"
+    },
     "android/compat/universal_ble/RadioLifetime.kt.inc": {
-      "sha256": "d6a382c023f9e681f7f464efd1618ea9b70ec389977dc9ad7f42eeb39b338e54",
-      "sourceSha256": "d6a382c023f9e681f7f464efd1618ea9b70ec389977dc9ad7f42eeb39b338e54",
+      "sha256": "5ae46174669a69d12ba544fcad8937a1054338603816b7211b937f39b3b9d922",
+      "sourceSha256": "5ae46174669a69d12ba544fcad8937a1054338603816b7211b937f39b3b9d922",
       "transform": "copy"
     },
     "android/compat/universal_ble/ScanStopTest.kt": {
@@ -1136,8 +1151,8 @@
       "transform": "copy"
     },
     "android/compat/universal_ble/patch.gradle": {
-      "sha256": "9852519074938da69e616adad3670ed63f4c1172f53fcd13d0f1bd4d440e7886",
-      "sourceSha256": "9852519074938da69e616adad3670ed63f4c1172f53fcd13d0f1bd4d440e7886",
+      "sha256": "69b81fb675aae72e38b59e081afc0ca1f69d579ef7510ed474935efa6f2348da",
+      "sourceSha256": "69b81fb675aae72e38b59e081afc0ca1f69d579ef7510ed474935efa6f2348da",
       "transform": "copy"
     },
     "android/gradle.properties": {
@@ -1523,6 +1538,6 @@
   },
   "platform": "android",
   "schema": 1,
-  "sourceRevision": "04653f2cf6c7c764320ac48d0407f56de51786e7",
-  "version": "0.5.5"
+  "sourceRevision": "14fb3528679663d74c635fcd1b12f9af0e578bf1",
+  "version": "0.6.0"
 }

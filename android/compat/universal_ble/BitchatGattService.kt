@@ -110,6 +110,7 @@ class BitchatGattService(
         owner.added(reported, if (status == BluetoothGatt.GATT_SUCCESS) null
             else IllegalStateException("Bitchat service unavailable"))
     }
+    fun confirmRadioStopped() = owner.confirmRadioStopped()
     fun close(done: (Result<Unit>) -> Unit) = owner.close(done)
     fun retryClose(done: (Result<Unit>) -> Unit) = owner.retryClose(done)
 }
